@@ -1,0 +1,190 @@
+{
+  "version": "1.0.0",
+  "generated": "2026-04-03T01:49:48.068Z",
+  "totalCommands": 16,
+  "commands": [
+    {
+      "name": "architect-builder",
+      "description": "High-level design with immediate implementation from the Essential Prompts Collection. Replicates the Architect-Builder pattern for creating comprehensive system designs AND immediately implementing them.",
+      "category": "other",
+      "file": "architect-builder.md",
+      "tags": [
+        "phase",
+        "deployment"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "atomic-ui-factory",
+      "description": "Systematic UI component development with design system thinking from the Essential Prompts Collection. Replicates the Atomic UI Factory pattern for designing and implementing UI components with atomic design principles.",
+      "category": "other",
+      "file": "atomic-ui-factory.md",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-execute-phase",
+      "description": "Executes a planned phase using GSD methodology. Replicates the functionality of `/gsd execute-phase` from Claude.",
+      "category": "core-workflows",
+      "file": "gsd-execute-phase.md",
+      "tags": [
+        "project",
+        "phase",
+        "verification"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "gsd-inventory",
+      "description": "Performs comprehensive codebase analysis and documentation for existing projects. This workflow enables GSD and Cline to understand the current state of a project, create detailed inventory, and prepare for next planning phases.",
+      "category": "core-workflows",
+      "file": "gsd-inventory.md",
+      "tags": [
+        "kanban",
+        "project",
+        "phase"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "gsd-kanban-inventory",
+      "description": "Performs comprehensive codebase analysis and documentation for existing projects with integrated Cline Kanban workflow management. This workflow enables GSD and Cline to understand the current state of a project, create detailed inventory, and prepare for next planning phases with visual workflow tracking and automatic mode switching.",
+      "category": "kanban-integration",
+      "file": "gsd-kanban-inventory.md",
+      "tags": [
+        "kanban",
+        "project",
+        "phase"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "gsd-kanban-new-project",
+      "description": "Initiates a new project using the Kanban-enhanced GSD methodology with integrated Cline Kanban workflow management. This combines personal preferences, GSD methodology, and Kanban board automation with automatic Plan/Act mode switching.",
+      "category": "kanban-integration",
+      "file": "gsd-kanban-new-project.md",
+      "tags": [
+        "kanban",
+        "project",
+        "phase"
+      ],
+      "aliases": [
+        "kanban-init",
+        "gsd-kanban-init"
+      ]
+    },
+    {
+      "name": "gsd-new-project",
+      "description": "Initiates a new project using the clean GSD methodology with GSD configuration preferences applied on top. This integrates the style-agnostic GSD methodology with configurable coding style.",
+      "category": "core-workflows",
+      "file": "gsd-new-project.md",
+      "tags": [
+        "project"
+      ],
+      "aliases": [
+        "gsd-init",
+        "new-project"
+      ]
+    },
+    {
+      "name": "gsd-plan-phase",
+      "description": "Plans the next phase of work using GSD methodology. Replicates the functionality of `/gsd plan-phase` from Claude.",
+      "category": "core-workflows",
+      "file": "gsd-plan-phase.md",
+      "tags": [
+        "project",
+        "phase"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "gsd-ship",
+      "description": "Ships completed work using GSD methodology. Replicates the functionality of `/gsd ship` from Claude.",
+      "category": "core-workflows",
+      "file": "gsd-ship.md",
+      "tags": [
+        "project",
+        "phase",
+        "deployment"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "gsd-verify-work",
+      "description": "Verifies completed work using GSD methodology. Replicates the functionality of `/gsd verify-work` from Claude.",
+      "category": "core-workflows",
+      "file": "gsd-verify-work.md",
+      "tags": [
+        "project",
+        "verification"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "multi-agent-handoff",
+      "description": "Orchestrating complex work across multiple specialized agents from the Essential Prompts Collection. Replicates the Multi-Agent Handoff pattern for coordinating complex work across multiple specialized approaches with smooth handoffs between modes.",
+      "category": "other",
+      "file": "multi-agent-handoff.md",
+      "tags": [
+        "project",
+        "phase"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "project-sentinel",
+      "description": "Strategic project analysis framework from the Essential Prompts Collection. Replicates the Project Sentinel pattern for analyzing projects with strategic foresight before execution.",
+      "category": "other",
+      "file": "project-sentinel.md",
+      "tags": [
+        "project"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "recursive-improver",
+      "description": "Iterative improvement through systematic feedback loops from the Essential Prompts Collection. Replicates the Recursive Improver pattern for systematically improving code, designs, or systems through structured feedback loops.",
+      "category": "other",
+      "file": "recursive-improver.md",
+      "tags": [
+        "deployment"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "root-cause-protocol",
+      "description": "Systematic problem diagnosis framework from the Essential Prompts Collection. Replicates the Root Cause Protocol pattern for diagnosing complex problems using structured scientific methodology.",
+      "category": "other",
+      "file": "root-cause-protocol.md",
+      "tags": [
+        "deployment"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "schema-first-api-builder",
+      "description": "API development starting with comprehensive schema design from the Essential Prompts Collection. Replicates the Schema-First API Builder pattern for designing and implementing APIs with schema-first methodology.",
+      "category": "other",
+      "file": "schema-first-api-builder.md",
+      "tags": [
+        "deployment"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "senior-reviewer",
+      "description": "Expert code review with architectural perspective from the Essential Prompts Collection. Replicates the Senior Reviewer pattern for reviewing code with the perspective of a senior engineer who has shipped production systems.",
+      "category": "other",
+      "file": "senior-reviewer.md",
+      "tags": [
+        "deployment"
+      ],
+      "aliases": []
+    }
+  ],
+  "categories": {
+    "core-workflows": 6,
+    "kanban-integration": 2,
+    "other": 8
+  }
+}
