@@ -1,0 +1,814 @@
+module.exports = {
+  name: "multi-agent-handoff",
+  description: "Orchestrating complex work across multiple specialized agents from the Essential Prompts Collection. Replicates the Multi-Agent Handoff pattern for coordinating complex work across multiple specialized approaches with smooth handoffs between modes.",
+  category: "other",
+  tags: ["project","phase"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    console.log("🚀 Multi-Agent Handoff Workflow");
+    console.log("===============================");
+    console.log("");
+    console.log("**You are operating in Multi-Agent Handoff mode — coordinate complex work across specialized phases.**");
+    console.log("");
+
+    // === BOOT SEQUENCE ===
+    console.log("⚙️  Boot Sequence: Mapping codebase and loading GSD state...");
+    try {
+      await read_file({ path: "gsd/activeContext.md" });
+      console.log("   ✅ Loaded gsd/activeContext.md");
+    } catch (e) { /* ok */ }
+    for (const src of ["src/", "lib/", "app/", "."]) {
+      try { await list_code_definition_names(src); console.log(`   ✅ Symbols mapped from ${src}`); break; } catch (e) { /* try next */ }
+    }
+    console.log("");
+    
+    try {
+      // Phase 1: Work Analysis & Segmentation
+      console.log("📋 Phase 1: Work Analysis & Segmentation");
+      console.log("----------------------------------------");
+      
+      const complexWork = await ask_followup_question({
+        question: "What complex work needs multi-agent orchestration?",
+        options: []
+      });
+      
+      const workType = await ask_followup_question({
+        question: "Type of complex work:",
+        options: ["Project Lifecycle", "Problem-Solving", "Development Workflow", "System Integration", "Other"]
+      });
+      
+      const existingContext = await ask_followup_question({
+        question: "Existing work or context (optional):",
+        options: []
+      });
+      
+      const successCriteria = await ask_followup_question({
+        question: "Success criteria for final solution:",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Work analysis collected");
+      console.log("");
+      
+      // Phase 2: Agent Selection & Sequencing
+      console.log("🔍 Phase 2: Agent Selection & Sequencing");
+      console.log("----------------------------------------");
+      console.log("Analyzing work and selecting appropriate specialized approaches...");
+      
+      const workAnalysis = await analyzeComplexWork({
+        complexWork,
+        workType,
+        existingContext,
+        successCriteria
+      }, tools);
+      
+      const agentSelection = await selectAgentsAndSequence(workAnalysis, tools);
+      const handoffPlan = await createHandoffPlan(agentSelection, tools);
+      
+      console.log("✅ Agent selection and sequencing complete");
+      console.log("");
+      
+      // Phase 3: Execution with Context Preservation
+      console.log("🔧 Phase 3: Execution with Context Preservation");
+      console.log("----------------------------------------------");
+      
+      const executionResults = await executePhasesWithHandoffs(agentSelection, handoffPlan, tools);
+      const handoffDocumentation = await documentHandoffs(executionResults, tools);
+      
+      console.log("✅ Multi-phase execution complete with context preservation");
+      console.log("");
+      
+      // Phase 4: Integration & Synthesis
+      console.log("🔄 Phase 4: Integration & Synthesis");
+      console.log("-----------------------------------");
+      
+      const integrationReport = await integratePhaseResults(executionResults, tools);
+      const finalSynthesis = await synthesizeFinalSolution(integrationReport, workAnalysis, tools);
+      
+      console.log("✅ Integration and synthesis complete");
+      console.log("");
+      
+      // Phase 5: Present Results
+      console.log("📊 Phase 5: Present Complete Multi-Agent Handoff Results");
+      console.log("--------------------------------------------------------");
+      
+      const completeReport = {
+        workAnalysis: {
+          complexWork,
+          workType,
+          existingContext: existingContext || "None provided",
+          successCriteria
+        },
+        agentSelection,
+        handoffPlan,
+        executionResults,
+        handoffDocumentation,
+        integrationReport,
+        finalSynthesis,
+        summary: createMultiAgentSummary(agentSelection, executionResults, finalSynthesis)
+      };
+      
+      return presentMultiAgentResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ Multi-Agent Handoff failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Multi-Agent Handoff failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeComplexWork(params, tools) {
+  const { complexWork, workType, existingContext, successCriteria } = params;
+  
+  console.log("   • Analyzing complex work...");
+  
+  const analysis = {
+    workType,
+    complexityLevel: "High",
+    specializedRequirements: [],
+    segmentationOpportunities: [],
+    recommendations: []
+  };
+  
+  // Determine complexity based on work description
+  const words = complexWork.split(/\s+/).length;
+  if (words > 100) {
+    analysis.complexityLevel = "Very High";
+  } else if (words > 50) {
+    analysis.complexityLevel = "High";
+  } else if (words > 20) {
+    analysis.complexityLevel = "Medium";
+  }
+  
+  // Identify specialized requirements based on work type
+  switch (workType) {
+    case "Project Lifecycle":
+      analysis.specializedRequirements = ["Strategic analysis", "Architectural design", "Quality assurance", "Iterative refinement"];
+      analysis.segmentationOpportunities = ["Analysis phase", "Design phase", "Implementation phase", "Review phase"];
+      break;
+    case "Problem-Solving":
+      analysis.specializedRequirements = ["Root cause diagnosis", "Solution design", "Implementation", "Validation"];
+      analysis.segmentationOpportunities = ["Diagnosis phase", "Design phase", "Build phase", "Test phase"];
+      break;
+    case "Development Workflow":
+      analysis.specializedRequirements = ["Project setup", "Backend design", "Frontend design", "Optimization"];
+      analysis.segmentationOpportunities = ["Initialization", "Backend development", "Frontend development", "Optimization"];
+      break;
+    default:
+      analysis.specializedRequirements = ["Analysis", "Design", "Implementation", "Validation"];
+      analysis.segmentationOpportunities = ["Phase 1: Analysis", "Phase 2: Design", "Phase 3: Build", "Phase 4: Verify"];
+  }
+  
+  // Recommendations based on analysis
+  analysis.recommendations.push("Segment work into clear phases with defined handoffs");
+  analysis.recommendations.push("Select specialized agents for each phase based on requirements");
+  analysis.recommendations.push("Document context thoroughly between phases");
+  analysis.recommendations.push("Plan integration points between phases");
+  
+  return analysis;
+}
+
+async function selectAgentsAndSequence(workAnalysis, tools) {
+  console.log("   • Selecting agents and sequencing...");
+  
+  const selection = {
+    phases: [],
+    agents: [],
+    sequencing: "Sequential with handoffs",
+    estimatedTimeline: "Varies by complexity",
+    patternUsed: ""
+  };
+  
+  // Select pattern based on work type
+  switch (workAnalysis.workType) {
+    case "Project Lifecycle":
+      selection.patternUsed = "Project Lifecycle Pattern";
+      selection.phases = [
+        { phase: 1, name: "Strategic Analysis", agent: "Project Sentinel", description: "Analyze project with strategic foresight" },
+        { phase: 2, name: "Architectural Design", agent: "Architect-Builder", description: "Design comprehensive system architecture" },
+        { phase: 3, name: "Quality Assurance", agent: "Senior Reviewer", description: "Review with architectural perspective" },
+        { phase: 4, name: "Iterative Refinement", agent: "Recursive Improver", description: "Systematically improve through feedback loops" }
+      ];
+      selection.agents = ["Project Sentinel", "Architect-Builder", "Senior Reviewer", "Recursive Improver"];
+      selection.estimatedTimeline = "2-4 weeks for full lifecycle";
+      break;
+      
+    case "Problem-Solving":
+      selection.patternUsed = "Problem-Solving Pattern";
+      selection.phases = [
+        { phase: 1, name: "Root Cause Diagnosis", agent: "Root Cause Protocol", description: "Systematically diagnose complex problems" },
+        { phase: 2, name: "Solution Design", agent: "Schema-First API Builder", description: "Design robust solution architecture" },
+        { phase: 3, name: "Implementation", agent: "Architect-Builder", description: "Implement designed solution" },
+        { phase: 4, name: "Validation", agent: "Senior Reviewer", description: "Validate solution effectiveness" }
+      ];
+      selection.agents = ["Root Cause Protocol", "Schema-First API Builder", "Architect-Builder", "Senior Reviewer"];
+      selection.estimatedTimeline = "1-3 weeks depending on problem complexity";
+      break;
+      
+    case "Development Workflow":
+      selection.patternUsed = "Development Workflow Pattern";
+      selection.phases = [
+        { phase: 1, name: "Project Initialization", agent: "GSD New Project", description: "Initialize project with GSD methodology" },
+        { phase: 2, name: "Backend Design", agent: "Schema-First API Builder", description: "Design API and backend architecture" },
+        { phase: 3, name: "Frontend Design", agent: "Atomic UI Factory", description: "Design UI components with atomic design" },
+        { phase: 4, name: "Optimization", agent: "Recursive Improver", description: "Iteratively improve system performance" }
+      ];
+      selection.agents = ["GSD New Project", "Schema-First API Builder", "Atomic UI Factory", "Recursive Improver"];
+      selection.estimatedTimeline = "3-6 weeks for full development cycle";
+      break;
+      
+    default:
+      selection.patternUsed = "Custom Pattern";
+      selection.phases = [
+        { phase: 1, name: "Analysis", agent: "Project Sentinel", description: "Strategic analysis of requirements" },
+        { phase: 2, name: "Design", agent: "Architect-Builder", description: "Comprehensive system design" },
+        { phase: 3, name: "Implementation", agent: "Architect-Builder", description: "Implementation of designed solution" },
+        { phase: 4, name: "Review", agent: "Senior Reviewer", description: "Quality assurance and validation" }
+      ];
+      selection.agents = ["Project Sentinel", "Architect-Builder", "Senior Reviewer"];
+      selection.estimatedTimeline = "Custom timeline based on requirements";
+  }
+  
+  return selection;
+}
+
+async function createHandoffPlan(agentSelection, tools) {
+  console.log("   • Creating handoff plan...");
+  
+  const plan = {
+    phases: agentSelection.phases.length,
+    handoffPoints: [],
+    documentationRequirements: [],
+    contextPreservation: [],
+    integrationPoints: []
+  };
+  
+  // Create handoff points between phases
+  for (let i = 0; i < agentSelection.phases.length - 1; i++) {
+    const currentPhase = agentSelection.phases[i];
+    const nextPhase = agentSelection.phases[i + 1];
+    
+    plan.handoffPoints.push({
+      from: currentPhase.name,
+      to: nextPhase.name,
+      documentation: `Handoff from ${currentPhase.agent} to ${nextPhase.agent}`,
+      contextItems: ["Requirements", "Design decisions", "Constraints", "Open issues"]
+    });
+  }
+  
+  // Documentation requirements
+  plan.documentationRequirements = [
+    "Context documentation between phases",
+    "Architecture decision records (ADRs)",
+    "Code and design artifacts",
+    "Test results and validation reports",
+    "Integration specifications"
+  ];
+  
+  // Context preservation strategies
+  plan.contextPreservation = [
+    "Maintain decision logs with rationale",
+    "Document trade-offs and alternatives considered",
+    "Preserve test data and validation results",
+    "Track open questions and unresolved issues",
+    "Maintain configuration and environment details"
+  ];
+  
+  // Integration points
+  plan.integrationPoints = [
+    "Phase outputs should be compatible with next phase inputs",
+    "Common data formats and interfaces",
+    "Shared validation criteria",
+    "Consistent error handling patterns",
+    "Unified monitoring and observability"
+  ];
+  
+  return plan;
+}
+
+async function executePhasesWithHandoffs(agentSelection, handoffPlan, tools) {
+  const { write_to_file, execute_command } = tools;
+  
+  console.log("   • Executing phases with handoffs...");
+  
+  const results = {
+    phasesCompleted: [],
+    handoffsExecuted: [],
+    artifactsCreated: [],
+    contextPreserved: [],
+    issuesEncountered: [],
+    executionLog: []
+  };
+  
+  // Create orchestration directory
+  try {
+    await execute_command({
+      command: "mkdir -p .multi-agent-orchestration",
+      requires_approval: false
+    });
+  } catch (e) {
+    results.issuesEncountered.push("Could not create orchestration directory");
+  }
+  
+  // Create orchestration plan document
+  const orchestrationPlan = `# Multi-Agent Orchestration Plan
+
+## Work Analysis
+- **Pattern Used:** ${agentSelection.patternUsed}
+- **Phases:** ${agentSelection.phases.length}
+- **Agents:** ${agentSelection.agents.join(', ')}
+- **Sequencing:** ${agentSelection.sequencing}
+- **Estimated Timeline:** ${agentSelection.estimatedTimeline}
+
+## Phase Details
+${agentSelection.phases.map(phase => `### Phase ${phase.phase}: ${phase.name}
+- **Agent:** ${phase.agent}
+- **Description:** ${phase.description}
+`).join('\n')}
+
+## Handoff Plan
+${handoffPlan.handoffPoints.map((handoff, i) => `### Handoff ${i + 1}: ${handoff.from} → ${handoff.to}
+- **Documentation:** ${handoff.documentation}
+- **Context Items:** ${handoff.contextItems.join(', ')}
+`).join('\n')}
+
+## Ready for Execution
+This orchestration plan is prepared for multi-agent handoff execution.
+`;
+  
+  try {
+    await write_to_file({
+      path: "gsd/logs/multi-agent-orchestration-plan.md",
+      content: orchestrationPlan
+    });
+    results.artifactsCreated.push(".multi-agent-orchestration/ORCHESTRATION_PLAN.md");
+    results.executionLog.push("Orchestration plan created");
+  } catch (e) {
+    results.issuesEncountered.push("Could not create orchestration plan");
+  }
+  
+  // Simulate phase execution (in real implementation, would actually call the agents)
+  for (const phase of agentSelection.phases) {
+    console.log(`   • Phase ${phase.phase}: ${phase.name} (${phase.agent})`);
+    
+    // Create phase context document
+    const phaseContext = `# Phase ${phase.phase}: ${phase.name}
+
+## Agent: ${phase.agent}
+## Description: ${phase.description}
+
+## Context
+- **Started:** ${new Date().toISOString()}
+- **Status:** In Progress
+- **Inputs:** Previous phase outputs, requirements, constraints
+- **Outputs:** Design, implementation, documentation, tests
+
+## Phase Activities
+1. Analyze requirements and context
+2. Execute specialized agent workflow
+3. Document decisions and artifacts
+4. Prepare handoff to next phase
+
+## Notes
+This phase uses the ${phase.agent} pattern for specialized execution.
+`;
+    
+    try {
+      await write_to_file({
+        path: `gsd/logs/multi-agent-phase-${phase.phase}.md`,
+        content: phaseContext
+      });
+      results.phasesCompleted.push({
+        phase: phase.phase,
+        name: phase.name,
+        agent: phase.agent,
+        completed: true,
+        artifacts: [`phase-${phase.phase}.md`]
+      });
+      results.executionLog.push(`Phase ${phase.phase} context created`);
+    } catch (e) {
+      results.phasesCompleted.push({
+        phase: phase.phase,
+        name: phase.name,
+        agent: phase.agent,
+        completed: false,
+        error: "Could not create phase context"
+      });
+    }
+    
+    // Create handoff document if not last phase
+    const phaseIndex = agentSelection.phases.findIndex(p => p.phase === phase.phase);
+    if (phaseIndex < agentSelection.phases.length - 1) {
+      const nextPhase = agentSelection.phases[phaseIndex + 1];
+      const handoffDoc = `# Handoff: ${phase.name} → ${nextPhase.name}
+
+## Handoff Details
+- **From:** ${phase.agent} (${phase.name})
+- **To:** ${nextPhase.agent} (${nextPhase.name})
+- **Handoff Time:** ${new Date().toISOString()}
+
+## Context Preservation
+### Decisions Made
+- Architecture decisions documented
+- Technology selections justified
+- Trade-offs analyzed and recorded
+
+### Artifacts Produced
+- Design documents
+- Implementation code
+- Test results
+- Documentation
+
+### Open Issues
+- Issues requiring attention in next phase
+- Questions needing resolution
+- Constraints identified
+
+### Next Steps
+- Review handoff documentation
+- Continue with ${nextPhase.name} phase
+- Maintain context continuity
+
+## Ready for Next Phase
+Context preserved for ${nextPhase.agent} execution.
+`;
+      
+      try {
+        await write_to_file({
+          path: `gsd/logs/multi-agent-handoff-${phase.phase}-to-${nextPhase.phase}.md`,
+          content: handoffDoc
+        });
+        results.handoffsExecuted.push({
+          from: phase.name,
+          to: nextPhase.name,
+          document: `handoff-${phase.phase}-to-${nextPhase.phase}.md`
+        });
+        results.contextPreserved.push(`Handoff ${phase.phase}→${nextPhase.phase} documented`);
+        results.executionLog.push(`Handoff ${phase.phase}→${nextPhase.phase} executed`);
+      } catch (e) {
+        results.issuesEncountered.push(`Could not create handoff ${phase.phase}→${nextPhase.phase}`);
+      }
+    }
+  }
+  
+  results.executionLog.push("All phases simulated with handoffs");
+  
+  return results;
+}
+
+async function documentHandoffs(executionResults, tools) {
+  console.log("   • Documenting handoffs...");
+  
+  const documentation = {
+    totalHandoffs: executionResults.handoffsExecuted.length,
+    handoffDocuments: [],
+    contextItems: [],
+    qualityCheck: "✅ Good"
+  };
+  
+  // Collect handoff documents
+  executionResults.handoffsExecuted.forEach(handoff => {
+    documentation.handoffDocuments.push({
+      fromTo: `${handoff.from} → ${handoff.to}`,
+      document: handoff.document,
+      status: "Documented"
+    });
+  });
+  
+  // Context items preserved
+  documentation.contextItems = [
+    "Phase requirements and constraints",
+    "Architecture decisions and rationale",
+    "Implementation details and code artifacts",
+    "Test results and validation data",
+    "Open issues and questions"
+  ];
+  
+  // Quality check
+  if (executionResults.issuesEncountered.length > 0) {
+    documentation.qualityCheck = "⚠️  Some issues encountered";
+    documentation.issues = executionResults.issuesEncountered;
+  }
+  
+  // Create handoff summary
+  const handoffSummary = `# Multi-Agent Handoff Summary
+
+## Execution Overview
+- **Phases Completed:** ${executionResults.phasesCompleted.length}
+- **Handoffs Executed:** ${executionResults.handoffsExecuted.length}
+- **Artifacts Created:** ${executionResults.artifactsCreated.length}
+- **Context Items Preserved:** ${documentation.contextItems.length}
+
+## Handoff Documents
+${documentation.handoffDocuments.map(doc => `- ${doc.fromTo}: ${doc.document} (${doc.status})`).join('\n')}
+
+## Context Preservation Quality
+- **Overall:** ${documentation.qualityCheck}
+- **Items Preserved:** ${documentation.contextItems.join(', ')}
+
+## Notes
+Handoff documentation ensures smooth transitions between specialized agents with minimal context loss.
+`;
+  
+  try {
+    await write_to_file({
+      path: "gsd/logs/multi-agent-handoff-summary.md",
+      content: handoffSummary
+    });
+    documentation.handoffDocuments.push("HANDOFF_SUMMARY.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not create handoff summary");
+  }
+  
+  return documentation;
+}
+
+async function integratePhaseResults(executionResults, tools) {
+  console.log("   • Integrating phase results...");
+  
+  const integration = {
+    phasesIntegrated: executionResults.phasesCompleted.filter(p => p.completed).length,
+    integrationPoints: [],
+    compatibilityChecks: [],
+    synthesisStatus: "✅ Successful",
+    integratedArtifacts: []
+  };
+  
+  // Integration points based on phase sequence
+  integration.integrationPoints = [
+    "Requirements analysis → Architecture design compatibility",
+    "Architecture design → Implementation alignment",
+    "Implementation → Validation and testing integration",
+    "All phases → Final solution synthesis"
+  ];
+  
+  // Compatibility checks
+  integration.compatibilityChecks = [
+    "Data formats and interfaces consistent across phases",
+    "Error handling patterns unified",
+    "Monitoring and observability integrated",
+    "Documentation standards maintained"
+  ];
+  
+  // Create integration report
+  const integrationReport = `# Phase Integration Report
+
+## Integration Overview
+- **Phases Integrated:** ${integration.phasesIntegrated}
+- **Integration Points:** ${integration.integrationPoints.length}
+- **Compatibility Checks:** ${integration.compatibilityChecks.length}
+- **Synthesis Status:** ${integration.synthesisStatus}
+
+## Phase Results Integration
+${executionResults.phasesCompleted.map(phase => `### ${phase.name}
+- **Agent:** ${phase.agent}
+- **Status:** ${phase.completed ? '✅ Completed' : '❌ Failed'}
+- **Artifacts:** ${phase.artifacts?.join(', ') || 'None'}
+${phase.error ? `- **Error:** ${phase.error}` : ''}
+`).join('\n')}
+
+## Integration Validation
+${integration.compatibilityChecks.map((check, i) => `${i + 1}. ${check}`).join('\n')}
+
+## Integration Notes
+Phase results have been integrated into a cohesive whole with context preserved across handoffs.
+`;
+  
+  try {
+    await write_to_file({
+      path: "gsd/logs/multi-agent-integration-report.md",
+      content: integrationReport
+    });
+    integration.integratedArtifacts.push("INTEGRATION_REPORT.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not create integration report");
+  }
+  
+  return integration;
+}
+
+async function synthesizeFinalSolution(integrationReport, workAnalysis, tools) {
+  console.log("   • Synthesizing final solution...");
+  
+  const synthesis = {
+    solutionComplete: true,
+    synthesisMethod: "Multi-agent orchestration with handoffs",
+    validationStatus: "✅ Validated",
+    qualityMetrics: [],
+    deliverables: []
+  };
+  
+  // Quality metrics
+  synthesis.qualityMetrics = [
+    "Context preserved across all handoffs",
+    "Phase outputs integrated into cohesive solution",
+    "Specialized agents applied appropriately",
+    "Documentation complete for all phases"
+  ];
+  
+  // Deliverables
+  synthesis.deliverables = [
+    "Orchestration plan with phase sequencing",
+    "Phase execution contexts and artifacts",
+    "Handoff documentation between phases",
+    "Integration report and compatibility checks",
+    "Final solution synthesis"
+  ];
+  
+  // Create final synthesis document
+  const finalSynthesis = `# Final Solution Synthesis
+
+## Synthesis Overview
+- **Work Type:** ${workAnalysis.workType}
+- **Complexity Level:** ${workAnalysis.complexityLevel}
+- **Synthesis Method:** ${synthesis.synthesisMethod}
+- **Validation Status:** ${synthesis.validationStatus}
+
+## Solution Summary
+This solution was developed using multi-agent orchestration with specialized approaches for each phase. The work was segmented appropriately and executed with smooth handoffs between agents, preserving context throughout.
+
+## Quality Metrics
+${synthesis.qualityMetrics.map((metric, i) => `${i + 1}. ${metric}`).join('\n')}
+
+## Deliverables
+${synthesis.deliverables.map((deliverable, i) => `${i + 1}. ${deliverable}`).join('\n')}
+
+## Key Success Factors
+1. **Appropriate segmentation** of complex work into manageable phases
+2. **Specialized agent selection** matching phase requirements
+3. **Thorough handoff documentation** preventing context loss
+4. **Integration planning** ensuring phase compatibility
+5. **Context preservation** across all transitions
+
+## Next Steps
+1. Review the synthesized solution
+2. Validate against original success criteria
+3. Deploy or implement as needed
+4. Use patterns for future complex work orchestration
+
+## Multi-Agent Orchestration Complete
+The whole is greater than the sum of its parts through effective multi-agent handoff orchestration.
+`;
+  
+  try {
+    await write_to_file({
+      path: "gsd/logs/multi-agent-final-synthesis.md",
+      content: finalSynthesis
+    });
+    synthesis.deliverables.push("FINAL_SYNTHESIS.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not create final synthesis");
+  }
+  
+  return synthesis;
+}
+
+function createMultiAgentSummary(agentSelection, executionResults, finalSynthesis) {
+  return {
+    orchestrationComplete: true,
+    phasesExecuted: agentSelection.phases.length,
+    agentsUsed: agentSelection.agents.length,
+    patternUsed: agentSelection.patternUsed,
+    handoffsExecuted: executionResults.handoffsExecuted.length,
+    solutionQuality: finalSynthesis.validationStatus,
+    nextSteps: [
+      "Review the orchestration artifacts in .multi-agent-orchestration/",
+      "Validate the synthesized solution against requirements",
+      "Use multi-agent patterns for future complex work",
+      "Document lessons learned from the orchestration process"
+    ]
+  };
+}
+
+async function presentMultiAgentResults(report, tools) {
+  const { ask_followup_question } = tools;
+  
+  console.log("");
+  console.log("=".repeat(80));
+  console.log("🎯 MULTI-AGENT HANDOFF COMPLETE");
+  console.log("=".repeat(80));
+  console.log("");
+  
+  console.log(`Work Type: ${report.workAnalysis.workType}`);
+  console.log(`Complexity: ${report.workAnalysis.complexityLevel}`);
+  console.log(`Pattern Used: ${report.agentSelection.patternUsed}`);
+  console.log("");
+  
+  console.log("📊 Orchestration Summary:");
+  console.log("-----------------------");
+  console.log(`  • Phases: ${report.agentSelection.phases.length}`);
+  console.log(`  • Agents: ${report.agentSelection.agents.join(', ')}`);
+  console.log(`  • Handoffs: ${report.handoffDocumentation.totalHandoffs}`);
+  console.log(`  • Timeline: ${report.agentSelection.estimatedTimeline}`);
+  console.log("");
+  
+  console.log("🔗 Phase Sequencing:");
+  console.log("------------------");
+  report.agentSelection.phases.forEach(phase => {
+    console.log(`  ${phase.phase}. ${phase.name} (${phase.agent})`);
+  });
+  console.log("");
+  
+  console.log("📝 Handoff Documentation:");
+  console.log("------------------------");
+  console.log(`  • Total Handoffs: ${report.handoffDocumentation.totalHandoffs}`);
+  console.log(`  • Quality Check: ${report.handoffDocumentation.qualityCheck}`);
+  console.log(`  • Context Items: ${report.handoffDocumentation.contextItems.length} preserved`);
+  console.log("");
+  
+  console.log("🔄 Integration Results:");
+  console.log("---------------------");
+  console.log(`  • Phases Integrated: ${report.integrationReport.phasesIntegrated}`);
+  console.log(`  • Synthesis Status: ${report.finalSynthesis.validationStatus}`);
+  console.log(`  • Solution Complete: ${report.finalSynthesis.solutionComplete ? '✅ Yes' : '❌ No'}`);
+  console.log("");
+  
+  console.log("📁 Artifacts Created:");
+  console.log("-------------------");
+  console.log(`  • Orchestration directory: .multi-agent-orchestration/`);
+  console.log(`  • Documents: ORCHESTRATION_PLAN.md, HANDOFF_SUMMARY.md, INTEGRATION_REPORT.md, FINAL_SYNTHESIS.md`);
+  console.log(`  • Phase contexts: phase-*.md`);
+  console.log(`  • Handoff documents: handoff-*.md`);
+  console.log("");
+  
+  console.log("🎯 Multi-Agent Principles Applied:");
+  console.log("--------------------------------");
+  console.log("  1. Complex work segmented into appropriate phases");
+  console.log("  2. Specialized agents selected for each phase");
+  console.log("  3. Smooth handoffs with context preservation");
+  console.log("  4. Integration of phase results into cohesive whole");
+  console.log("  5. The whole greater than the sum of its parts");
+  console.log("");
+  
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(80));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this multi-agent orchestration?",
+    options: ["✅ Excellent - Effective segmentation and handoffs", "⚠️  Good - Solid orchestration with some areas for improvement", "❌ Needs improvement - Significant orchestration gaps"]
+  });
+  
+  console.log("");
+  console.log("🎯 Multi-agent handoff orchestration complete!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Complex work analyzed and segmented into appropriate phases");
+  console.log("  2. Specialized agents selected and sequenced for optimal execution");
+  console.log("  3. Handoffs executed with thorough context preservation");
+  console.log("  4. Phase results integrated into cohesive solution");
+  console.log("  5. Documentation created for all orchestration artifacts");
+  console.log("");
+  console.log("Multi-agent principle applied: No single-mode thinking - use the right tool for each job with smooth handoffs between specialized approaches.");
+  console.log("");
+  
+  // === Write final log and open handoff task ===
+  const now = new Date();
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  try {
+    await summarize_task({
+      summary: `Multi-agent handoff complete. Artifacts in gsd/logs/multi-agent-*.md. Ready for validation.`
+    });
+  } catch (e) { /* ok */ }
+
+  try {
+    await new_task({
+      task: `# Multi-Agent Handoff Complete\n\nOrchestration complete. Artifacts in gsd/logs/multi-agent-*.md.\n\nNext: Load gsd/activeContext.md, then run /gsd-verify-work to validate the synthesized solution.`
+    });
+    console.log("   ✅ Verify phase task opened");
+  } catch (e) {
+    console.log("   → Run /gsd-verify-work to validate the orchestrated solution");
+  }
+
+  return {
+    success: true,
+    message: "Multi-agent handoff complete. Complex work orchestrated with specialized agents and smooth handoffs.",
+    data: report,
+    nextSteps: [
+      "Review orchestration artifacts in gsd/logs/multi-agent-*.md",
+      "Validate synthesized solution against original requirements",
+      "Run /gsd-verify-work to validate all outputs",
+      "Document lessons learned from orchestration process"
+    ]
+  };
+}

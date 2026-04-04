@@ -1,0 +1,808 @@
+module.exports = {
+  name: "gsd-plan-phase",
+  description: "Plans the next phase of work using GSD methodology. Replicates the functionality of `/gsd plan-phase` from Claude.",
+  category: "core-workflows",
+  tags: ["project","phase","verification","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    console.log("🚀 GSD Plan Phase Workflow");
+    console.log("==========================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode - PLAN MODE (read-only, no code changes).**");
+    console.log("");
+
+    // === BOOT SEQUENCE: Sync state before doing anything ===
+    console.log("⚙️  Boot Sequence: Synchronizing state...");
+    let activeContext = null;
+    let existingProgress = null;
+    try {
+      activeContext = await read_file({ path: "gsd/activeContext.md" });
+      console.log("   ✅ Loaded gsd/activeContext.md");
+    } catch (e) {
+      console.log("   ℹ️  No gsd/activeContext.md found - will create at plan completion.");
+    }
+    try {
+      existingProgress = await read_file({ path: "gsd/progress.md" });
+      console.log("   ✅ Loaded gsd/progress.md");
+    } catch (e) {
+      console.log("   ℹ️  No gsd/progress.md found.");
+    }
+    try {
+      const todoState = await read_file({ path: "gsd/TODO.md" });
+      console.log("   ✅ Loaded gsd/TODO.md");
+    } catch (e) { /* ok */ }
+
+    // Symbol intelligence: map architecture autonomously
+    console.log("   • Mapping codebase symbols (no asking required)...");
+    let symbolMap = [];
+    try {
+      symbolMap = await list_code_definition_names("src/");
+      console.log(`   ✅ Mapped ${symbolMap.length || "several"} code definitions`);
+    } catch (e) {
+      try { symbolMap = await list_code_definition_names("."); } catch (e2) { /* ok */ }
+    }
+    console.log("");
+    
+    try {
+      // Phase 1: Gather Phase Information
+      console.log("📋 Phase 1: Gather Phase Information");
+      console.log("------------------------------------");
+      
+      const phaseInfo = await ask_followup_question({
+        question: "What phase needs planning? Provide the following information:",
+        options: ["New Feature Development", "Bug Fixing", "Refactoring", "Testing", "Deployment", "Other"]
+      });
+      
+      const phaseName = await ask_followup_question({
+        question: "Phase name/identifier:",
+        options: []
+      });
+      
+      const primaryObjective = await ask_followup_question({
+        question: "Primary objective for this phase:",
+        options: []
+      });
+      
+      const constraints = await ask_followup_question({
+        question: "Constraints or dependencies (optional):",
+        options: []
+      });
+      
+      const successCriteria = await ask_followup_question({
+        question: "Success criteria (optional, I can help define):",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Phase information collected");
+      console.log("");
+      
+      // Phase 2: Context Analysis
+      console.log("🔍 Phase 2: Context Analysis");
+      console.log("---------------------------");
+      console.log("Examining current project state...");
+      
+      // Analyze project structure
+      const projectStructure = await analyzeProjectStructure(tools);
+      const currentState = await analyzeCurrentState(tools);
+      
+      console.log("✅ Context analysis complete");
+      console.log("");
+      
+      // Phase 3: Phase Definition
+      console.log("📝 Phase 3: Phase Definition");
+      console.log("---------------------------");
+      
+      const taskBreakdown = await createTaskBreakdown({
+        phaseName,
+        primaryObjective,
+        constraints,
+        successCriteria,
+        projectStructure,
+        currentState
+      }, tools);
+      
+      console.log("✅ Task breakdown created");
+      console.log("");
+      
+      // Phase 4: Implementation Strategy
+      console.log("🔧 Phase 4: Implementation Strategy");
+      console.log("----------------------------------");
+      
+      const implementationPlan = await createImplementationPlan(taskBreakdown, tools);
+      
+      console.log("✅ Implementation strategy defined");
+      console.log("");
+      
+      // Phase 5: Success Criteria & Verification
+      console.log("✅ Phase 5: Success Criteria & Verification");
+      console.log("------------------------------------------");
+      
+      const verificationPlan = await createVerificationPlan({
+        taskBreakdown,
+        implementationPlan,
+        successCriteria
+      }, tools);
+      
+      console.log("✅ Verification plan created");
+      console.log("");
+      
+      // Phase 6: Present Plan
+      console.log("📊 Phase 6: Present Complete Plan");
+      console.log("---------------------------------");
+      
+      const completePlan = {
+        phaseInfo: {
+          phaseName,
+          primaryObjective,
+          constraints: constraints || "None specified",
+          successCriteria: successCriteria || "To be defined during implementation"
+        },
+        contextAnalysis: {
+          projectStructure,
+          currentState
+        },
+        taskBreakdown,
+        implementationPlan,
+        verificationPlan,
+        estimatedEffort: estimateEffort(taskBreakdown)
+      };
+      
+      return presentPlanForApproval(completePlan, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD Plan Phase failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please try again or check project permissions.");
+      
+      return {
+        success: false,
+        message: `Plan phase failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeProjectStructure(tools) {
+  const { list_files } = tools;
+  
+  try {
+    console.log("   • Analyzing project structure...");
+    
+    // List top-level directories and files
+    const structure = await list_files({
+      path: ".",
+      recursive: false
+    });
+    
+    // Count files by type
+    const fileTypes = {};
+    const countFiles = (files) => {
+      files.forEach(file => {
+        if (file.type === 'file') {
+          const ext = file.name.split('.').pop().toLowerCase();
+          fileTypes[ext] = (fileTypes[ext] || 0) + 1;
+        }
+      });
+    };
+    
+    countFiles(structure);
+    
+    return {
+      topLevelItems: structure.length,
+      fileTypes,
+      hasPackageJson: structure.some(f => f.name === 'package.json'),
+      hasReadme: structure.some(f => f.name.toLowerCase().includes('readme'))
+    };
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze project structure in detail");
+    return { error: error.message };
+  }
+}
+
+async function analyzeCurrentState(tools) {
+  const { read_file, execute_command } = tools;
+
+  try {
+    console.log("   • Analyzing current state...");
+
+    const state = {
+      hasActiveContext: false,
+      hasProgress: false,
+      recentChanges: [],
+      activeFiles: []
+    };
+
+    // Primary: Check for gsd/activeContext.md (new GSD state layer)
+    try {
+      const activeContext = await read_file({ path: "gsd/activeContext.md" });
+      state.hasActiveContext = true;
+      state.activeContextSummary = extractActiveContextSummary(activeContext);
+    } catch (e) {
+      // No active context yet - fresh start
+    }
+
+    // Secondary: Check for gsd/progress.md
+    try {
+      const progress = await read_file({ path: "gsd/progress.md" });
+      state.hasProgress = true;
+      state.progressSummary = extractProgressSummary(progress);
+    } catch (e) {
+      // No progress file yet
+    }
+
+    // Legacy fallback: Check for GSD_STATE.md (deprecated)
+    if (!state.hasActiveContext) {
+      try {
+        const gsdState = await read_file({ path: "GSD_STATE.md" });
+        state.hasLegacyState = true;
+        state.legacyStateSummary = extractLegacyStateSummary(gsdState);
+        console.log("   ⚠️  Found legacy GSD_STATE.md - consider migrating to gsd/activeContext.md");
+      } catch (e) {
+        // No legacy state either - truly fresh start
+      }
+    }
+
+    // Check for recent changes in git (if available)
+    try {
+      const gitStatus = await execute_command({
+        command: "git status --porcelain",
+        requires_approval: false
+      });
+
+      if (gitStatus && gitStatus.trim()) {
+        state.uncommittedChanges = gitStatus.trim().split('\n').length;
+      }
+    } catch (e) {
+      // Git not available or not a git repo
+    }
+
+    return state;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze current state in detail");
+    return { error: error.message };
+  }
+}
+
+function extractActiveContextSummary(content) {
+  const lines = content.split('\n');
+  const summary = {
+    currentPhase: null,
+    activeTask: null,
+    pendingTasks: 0,
+    model: null,
+    lastCheckpoint: null
+  };
+
+  lines.forEach(line => {
+    if (line.includes('Current GSD Phase:') || line.includes('**Current GSD Phase:**')) {
+      summary.currentPhase = line.split(':')[1]?.trim().replace(/\*\*/g, '') || null;
+    } else if (line.includes('Active Task:') || line.includes('**Active Task:**')) {
+      summary.activeTask = line.split(':')[1]?.trim().replace(/\*\*/g, '') || null;
+    } else if (line.includes('Model Being Used:') || line.includes('**Model Being Used:**')) {
+      summary.model = line.split(':')[1]?.trim().replace(/\*\*/g, '') || null;
+    } else if (line.includes('Last Checkpoint:') || line.includes('**Last Checkpoint:**')) {
+      summary.lastCheckpoint = line.split(':')[1]?.trim().replace(/\*\*/g, '') || null;
+    } else if (line.includes('- [ ]')) {
+      summary.pendingTasks++;
+    }
+  });
+
+  return summary;
+}
+
+function extractProgressSummary(content) {
+  const lines = content.split('\n');
+  const summary = {
+    completedPhases: [],
+    currentPhase: null,
+    nextMilestone: null
+  };
+
+  lines.forEach(line => {
+    if (line.includes('[x]') || line.includes('✅')) {
+      summary.completedPhases.push(line.trim());
+    } else if (line.includes('▶') || line.includes('**Current:**')) {
+      summary.currentPhase = line.trim();
+    } else if (line.includes('[ ]') && !summary.nextMilestone) {
+      summary.nextMilestone = line.trim();
+    }
+  });
+
+  return summary;
+}
+
+function extractLegacyStateSummary(content) {
+  const lines = content.split('\n');
+  const summary = {
+    completedPhases: [],
+    currentPhase: null,
+    pendingTasks: 0
+  };
+
+  lines.forEach(line => {
+    if (line.includes('✓') || line.includes('✅')) {
+      summary.completedPhases.push(line.trim());
+    } else if (line.includes('Current Phase:') || line.includes('▶')) {
+      summary.currentPhase = line.split(':')[1]?.trim() || line.trim();
+    } else if (line.includes('- [ ]')) {
+      summary.pendingTasks++;
+    }
+  });
+
+  return summary;
+}
+
+async function createTaskBreakdown(params, tools) {
+  const { phaseName, primaryObjective, projectStructure } = params;
+  
+  console.log(`   • Creating task breakdown for: ${phaseName}`);
+  console.log(`   • Objective: ${primaryObjective}`);
+  
+  // Generate tasks based on project structure and objective
+  const tasks = [];
+  
+  // Common task patterns
+  if (primaryObjective.toLowerCase().includes('feature') || primaryObjective.toLowerCase().includes('develop')) {
+    tasks.push(
+      { id: 1, description: "Analyze requirements and design approach", estimate: "2-4 hours" },
+      { id: 2, description: "Set up development environment and dependencies", estimate: "1-2 hours" },
+      { id: 3, description: "Implement core functionality", estimate: "4-8 hours" },
+      { id: 4, description: "Write unit tests", estimate: "2-4 hours" },
+      { id: 5, description: "Documentation and code review", estimate: "1-2 hours" }
+    );
+  } else if (primaryObjective.toLowerCase().includes('bug') || primaryObjective.toLowerCase().includes('fix')) {
+    tasks.push(
+      { id: 1, description: "Reproduce the bug and identify root cause", estimate: "1-3 hours" },
+      { id: 2, description: "Implement fix", estimate: "2-4 hours" },
+      { id: 3, description: "Test fix thoroughly", estimate: "1-2 hours" },
+      { id: 4, description: "Update tests and documentation", estimate: "1 hour" }
+    );
+  } else if (primaryObjective.toLowerCase().includes('refactor')) {
+    tasks.push(
+      { id: 1, description: "Analyze current code structure", estimate: "2-3 hours" },
+      { id: 2, description: "Design refactored architecture", estimate: "2-4 hours" },
+      { id: 3, description: "Implement refactoring in phases", estimate: "4-8 hours" },
+      { id: 4, description: "Update tests and ensure no regressions", estimate: "2-4 hours" }
+    );
+  } else {
+    // Generic task breakdown
+    tasks.push(
+      { id: 1, description: "Initial setup and research", estimate: "2-3 hours" },
+      { id: 2, description: "Core implementation", estimate: "4-6 hours" },
+      { id: 3, description: "Testing and validation", estimate: "2-3 hours" },
+      { id: 4, description: "Documentation and cleanup", estimate: "1-2 hours" }
+    );
+  }
+  
+  // Adjust based on project structure
+  if (projectStructure.hasPackageJson) {
+    tasks.push({ id: tasks.length + 1, description: "Update package.json and dependencies", estimate: "1 hour" });
+  }
+  
+  return {
+    phase: phaseName,
+    objective: primaryObjective,
+    tasks: tasks,
+    totalTasks: tasks.length
+  };
+}
+
+async function createImplementationPlan(taskBreakdown, tools) {
+  console.log("   • Creating implementation strategy...");
+  
+  const strategy = {
+    approach: "Iterative development with frequent testing",
+    methodology: "GSD (Get Shit Done) - Pragmatic, task-focused approach",
+    qualityAssurance: [
+      "Code review for critical changes",
+      "Unit testing for core functionality",
+      "Integration testing for affected components"
+    ],
+    riskMitigation: [
+      "Start with highest risk tasks first",
+      "Regular commits to avoid large changes",
+      "Backup current state before major refactoring"
+    ]
+  };
+  
+  // Add technical recommendations based on project type
+  const { read_file } = tools;
+  
+  try {
+    const packageJson = await read_file({ path: "package.json" });
+    const pkg = JSON.parse(packageJson);
+    
+    if (pkg.dependencies?.react || pkg.devDependencies?.react) {
+      strategy.technicalStack = "React-based application";
+      strategy.recommendations = [
+        "Use React hooks for state management",
+        "Implement component tests with React Testing Library",
+        "Consider Storybook for component documentation if applicable"
+      ];
+    }
+  } catch (e) {
+    // No package.json or parsing error
+  }
+  
+  return strategy;
+}
+
+async function createVerificationPlan(params, tools) {
+  const { taskBreakdown, implementationPlan, successCriteria } = params;
+  
+  console.log("   • Creating verification plan...");
+  
+  const plan = {
+    testingStrategy: [
+      "Unit tests for core business logic",
+      "Integration tests for component interactions",
+      "Manual verification of user-facing features"
+    ],
+    qualityGates: [
+      "All tests passing before merge",
+      "Code review completed for significant changes",
+      "Documentation updated for new features"
+    ],
+    successMetrics: successCriteria ? [successCriteria] : [
+      "All tasks in breakdown completed",
+      "No regression in existing functionality",
+      "Code meets project quality standards"
+    ]
+  };
+  
+  // Add specific verification based on task types
+  taskBreakdown.tasks.forEach(task => {
+    if (task.description.toLowerCase().includes('test')) {
+      plan.testingStrategy.push(`Specific test coverage for: ${task.description}`);
+    }
+  });
+  
+  return plan;
+}
+
+function estimateEffort(taskBreakdown) {
+  let totalHours = 0;
+  let minHours = 0;
+  let maxHours = 0;
+  
+  taskBreakdown.tasks.forEach(task => {
+    const estimate = task.estimate;
+    if (estimate) {
+      const match = estimate.match(/(\d+)[^\d]*(\d+)?/);
+      if (match) {
+        const min = parseInt(match[1]);
+        const max = match[2] ? parseInt(match[2]) : min;
+        minHours += min;
+        maxHours += max;
+      }
+    }
+  });
+  
+  return {
+    minHours,
+    maxHours,
+    estimatedRange: `${minHours}-${maxHours} hours`,
+    estimatedDays: `${Math.ceil(minHours / 8)}-${Math.ceil(maxHours / 8)} days (assuming 8-hour days)`
+  };
+}
+
+async function presentPlanForApproval(plan, tools) {
+  const { ask_followup_question, write_to_file, new_task } = tools;
+
+  console.log("");
+  console.log("=".repeat(60));
+  console.log("📋 GSD PLAN PHASE COMPLETE");
+  console.log("=".repeat(60));
+  console.log("");
+
+  console.log(`Phase: ${plan.phaseInfo.phaseName}`);
+  console.log(`Objective: ${plan.phaseInfo.primaryObjective}`);
+  console.log("");
+
+  console.log("📊 Task Breakdown:");
+  console.log("-----------------");
+  plan.taskBreakdown.tasks.forEach(task => {
+    console.log(`  ${task.id}. ${task.description} (${task.estimate})`);
+  });
+  console.log("");
+
+  console.log("⏱️  Estimated Effort:");
+  console.log("-------------------");
+  console.log(`  • Total: ${plan.estimatedEffort.estimatedRange}`);
+  console.log(`  • Timeline: ${plan.estimatedEffort.estimatedDays}`);
+  console.log("");
+
+  console.log("🔧 Implementation Strategy:");
+  console.log("-------------------------");
+  plan.implementationPlan.qualityAssurance.forEach(item => {
+    console.log(`  • ${item}`);
+  });
+  console.log("");
+
+  console.log("✅ Verification Plan:");
+  console.log("-------------------");
+  plan.verificationPlan.successMetrics.forEach(metric => {
+    console.log(`  • ${metric}`);
+  });
+  console.log("");
+
+  console.log("=".repeat(60));
+  console.log("");
+
+  // Ask for approval or modifications
+  const approval = await ask_followup_question({
+    question: "Does this plan look good?",
+    options: ["✅ Yes, proceed with this plan", "🔧 No, I need to make some changes", "🔄 Start over with different parameters"]
+  });
+
+  if (approval.includes("✅ Yes")) {
+    console.log("");
+    console.log("🎯 Plan approved! Saving state and preparing Execute phase handoff...");
+    console.log("");
+
+    const now = new Date();
+    const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const humanDate = now.toISOString().slice(0, 10);
+
+    // Build task list markdown for TODO.md and activeContext
+    const taskListMd = plan.taskBreakdown.tasks
+      .map(t => `- [ ] ${t.description} (${t.estimate})`)
+      .join('\n');
+
+    // === Write gsd/activeContext.md (Save Game) ===
+    const activeContextContent = `# GSD Active Context - Save Game
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Project Info
+**Project:** ${plan.phaseInfo.phaseName}
+**Primary Objective:** ${plan.phaseInfo.primaryObjective}
+**Constraints:** ${plan.phaseInfo.constraints}
+**Success Criteria:** ${plan.phaseInfo.successCriteria}
+
+---
+
+## Current GSD Phase
+**Current GSD Phase:** Execute
+
+---
+
+## Active Task
+**Active Task:** Begin Execute phase - implement approved plan
+
+---
+
+## Approved Plan Summary
+**Estimated Effort:** ${plan.estimatedEffort.estimatedRange} (${plan.estimatedEffort.estimatedDays})
+
+### Tasks
+${taskListMd}
+
+### Implementation Strategy
+- Approach: ${plan.implementationPlan.approach}
+- Methodology: ${plan.implementationPlan.methodology}
+- Quality Assurance: ${plan.implementationPlan.qualityAssurance.join(', ')}
+
+### Verification Criteria
+${plan.verificationPlan.successMetrics.map(m => `- ${m}`).join('\n')}
+
+---
+
+## Files Modified
+*(none yet - Plan phase is read-only)*
+
+---
+
+## Decisions Made
+- Plan approved by user on ${humanDate}
+- Phase: ${plan.phaseInfo.phaseName}
+- Objective: ${plan.phaseInfo.primaryObjective}
+
+---
+
+## Blockers
+*(none)*
+
+---
+
+## Exact Resume Point
+Execute phase begins. Load this file first, then run /gsd-execute-phase.
+All tasks are listed above under "Tasks". Begin with task 1.
+
+---
+
+## Available Integrations
+*(Update if MCP integrations are active: GitHub, Jira, etc.)*
+
+---
+
+## Model Being Used
+*(Update with current model: e.g. DeepSeek V3.2, Claude Sonnet, etc.)*
+
+---
+
+## Checkpoint History
+| Checkpoint | Date | Phase | Notes |
+|-----------|------|-------|-------|
+| #1 | ${humanDate} | Plan → Execute | Plan approved, handoff initiated |
+`;
+
+    try {
+      await write_to_file({ path: "gsd/activeContext.md", content: activeContextContent });
+      console.log("   ✅ Saved state to gsd/activeContext.md");
+    } catch (e) {
+      console.log("   ⚠️  Could not write gsd/activeContext.md:", e.message);
+    }
+
+    // === Write gsd/TODO.md ===
+    const todoContent = `# GSD TODO
+# Auto-maintained by the GSD Framework. Updated at the end of every turn that modifies project state.
+
+## Project: ${plan.phaseInfo.phaseName}
+**Current Phase:** Execute
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Phase Gate: Execute
+
+### In Progress
+*(none yet - starting Execute phase)*
+
+### Pending
+${taskListMd}
+
+### Blocked
+*(none)*
+
+### Done This Phase
+- [x] Plan approved - completed: ${humanDate}
+
+---
+
+## Phase Gates (must pass before advancing to Verify)
+- [ ] @problems: Zero errors in VS Code Problems panel
+- [ ] Tests: All test scripts passing via execute_command
+- [ ] State: gsd/activeContext.md updated
+- [ ] Log: Phase log written to gsd/logs/phase-execute-${dateStr}.md
+- [ ] Handoff: New task window opened for Verify phase
+
+---
+
+## Completed Phases
+### Phase: Plan
+- [x] Requirements documented
+- [x] Plan approved by user on ${humanDate}
+- [x] Milestones defined
+- [x] Phase log written
+`;
+
+    try {
+      await write_to_file({ path: "gsd/TODO.md", content: todoContent });
+      console.log("   ✅ Updated gsd/TODO.md");
+    } catch (e) {
+      console.log("   ⚠️  Could not write gsd/TODO.md:", e.message);
+    }
+
+    // === Write gsd/logs/phase-plan-{date}.md ===
+    const phaseLogContent = `# Phase: Plan - Log
+Date: ${humanDate}
+Duration: (recorded manually)
+Model: (update with current model)
+
+## What Was Planned
+Phase "${plan.phaseInfo.phaseName}" with objective: ${plan.phaseInfo.primaryObjective}
+
+## Architecture Decisions
+- Task-based decomposition: ${plan.taskBreakdown.totalTasks} tasks identified
+- Estimated effort: ${plan.estimatedEffort.estimatedRange}
+- Constraints: ${plan.phaseInfo.constraints}
+
+## Milestones Defined
+${plan.taskBreakdown.tasks.map((t, i) => `${i + 1}. ${t.description} (${t.estimate})`).join('\n')}
+
+## Approved Plan
+- Objective: ${plan.phaseInfo.primaryObjective}
+- Total tasks: ${plan.taskBreakdown.totalTasks}
+- Effort range: ${plan.estimatedEffort.estimatedRange}
+- Timeline: ${plan.estimatedEffort.estimatedDays}
+- Implementation approach: ${plan.implementationPlan.approach}
+
+## Next Phase Context
+Execute phase begins. Tasks are documented in gsd/activeContext.md and gsd/TODO.md.
+Load gsd/activeContext.md first, then run /gsd-execute-phase.
+`;
+
+    try {
+      await write_to_file({ path: `gsd/logs/phase-plan-${dateStr}.md`, content: phaseLogContent });
+      console.log(`   ✅ Phase log written to gsd/logs/phase-plan-${dateStr}.md`);
+    } catch (e) {
+      console.log("   ⚠️  Could not write phase log:", e.message);
+    }
+
+    console.log("");
+    console.log("📦 Initiating Clean Slate Handoff → Execute phase...");
+    console.log("");
+
+    // === Propose new_task for Execute phase ===
+    const executeHandoffPrompt = `# GSD Execute Phase - Clean Slate Handoff
+
+## Context (loaded from gsd/activeContext.md)
+- **Phase:** Execute
+- **Project:** ${plan.phaseInfo.phaseName}
+- **Objective:** ${plan.phaseInfo.primaryObjective}
+- **Constraints:** ${plan.phaseInfo.constraints}
+
+## Approved Task List
+${taskListMd}
+
+## Verification Criteria
+${plan.verificationPlan.successMetrics.map(m => `- ${m}`).join('\n')}
+
+## Instructions
+1. Read gsd/activeContext.md and gsd/TODO.md first (boot sequence)
+2. Run /gsd-execute-phase to begin implementation
+3. After each task: check @problems (zero errors required), update gsd/activeContext.md
+4. At completion: write gsd/logs/phase-execute-{date}.md and open new task for Verify phase
+
+## Model Notes
+- If using DeepSeek V3.2: no browser_action available; use curl for HTTP verification
+- If using DeepSeek R1: use for planning sub-tasks only; switch to V3.2 for execution
+- Checkpoint threshold: 15 messages (DeepSeek) / 20 messages (others)
+`;
+
+    try {
+      await new_task({ task: executeHandoffPrompt });
+      console.log("   ✅ New task window opened for Execute phase");
+    } catch (e) {
+      console.log("   ⚠️  Could not open new task window automatically.");
+      console.log("   → Manually run /newtask or start a new Cline task with:");
+      console.log(`      'Load gsd/activeContext.md, then run /gsd-execute-phase'`);
+    }
+
+    return {
+      success: true,
+      message: "Phase planning complete. Plan approved, state saved, Execute phase handoff initiated.",
+      data: plan,
+      nextSteps: [
+        "Execute phase open in new task window",
+        "State saved to gsd/activeContext.md",
+        "TODO updated in gsd/TODO.md",
+        "Phase log written to gsd/logs/"
+      ]
+    };
+
+  } else if (approval.includes("🔧 No")) {
+    console.log("");
+    console.log("🔄 Let's refine the plan. What needs changing?");
+
+    const refinement = await ask_followup_question({
+      question: "What aspect needs adjustment?",
+      options: ["Task breakdown", "Time estimates", "Implementation approach", "Success criteria", "Multiple aspects"]
+    });
+
+    return {
+      success: false,
+      message: "Plan needs refinement.",
+      refinementNeeded: refinement,
+      data: plan
+    };
+  } else {
+    console.log("");
+    console.log("🔄 Starting over with new parameters...");
+
+    return {
+      success: false,
+      message: "Restarting planning process.",
+      restart: true
+    };
+  }
+}

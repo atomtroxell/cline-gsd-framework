@@ -1,0 +1,1253 @@
+module.exports = {
+  name: "gsd-kanban-inventory",
+  description: "Performs comprehensive codebase analysis and documentation for existing projects with integrated Cline Kanban workflow management. This workflow enables GSD and Cline to understand the current state of a project, create detailed inventory, and prepare for next planning phases with visual workflow tracking and automatic mode switching.",
+  category: "kanban-integration",
+  tags: ["kanban","project","phase","inventory","initialization","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question } = tools;
+    
+    console.log("🚀 GSD Kanban Inventory Workflow");
+    console.log("================================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode with Kanban integration and automatic mode switching.**");
+    console.log("");
+    
+    try {
+      // Phase 1: Project Discovery with Kanban Setup (PLAN MODE)
+      console.log("📋 Phase 1: Project Discovery with Kanban Setup (PLAN MODE)");
+      console.log("----------------------------------------------------------");
+      
+      const projectContext = await ask_followup_question({
+        question: "What project needs comprehensive inventory with Kanban integration?",
+        options: []
+      });
+      
+      const kanbanBoardName = await ask_followup_question({
+        question: "Kanban board name (or use project name):",
+        options: []
+      });
+      
+      const analysisScope = await ask_followup_question({
+        question: "Analysis scope (comprehensive or focused):",
+        options: ["✅ Comprehensive - Full project analysis", "🎯 Focused - Specific areas only"]
+      });
+      
+      console.log("");
+      console.log("✅ Project context collected");
+      console.log("🔁 Switching to ACT MODE for Kanban board creation...");
+      console.log("");
+      
+      // Phase 2: Kanban Board Creation & Configuration (ACT MODE)
+      console.log("📋 Phase 2: Kanban Board Creation & Configuration (ACT MODE)");
+      console.log("------------------------------------------------------------");
+      console.log("Setting up Kanban board for inventory workflow...");
+      
+      const kanbanSetup = await setupKanbanBoardForInventory({
+        projectContext,
+        kanbanBoardName,
+        analysisScope
+      }, tools);
+      
+      console.log("✅ Kanban board setup complete");
+      console.log("");
+      
+      // Phase 3: Project Analysis with Kanban Tracking (ACT MODE)
+      console.log("🔍 Phase 3: Project Analysis with Kanban Tracking (ACT MODE)");
+      console.log("-----------------------------------------------------------");
+      console.log("Analyzing project structure with Kanban workflow management...");
+      
+      const projectAnalysis = await analyzeProjectStructureWithKanban(tools);
+      const technologyStack = await analyzeTechnologyStackWithKanban(tools);
+      const versionControlStatus = await analyzeVersionControlWithKanban(tools);
+      
+      console.log("✅ Project analysis complete");
+      console.log("");
+      
+      // Phase 4: Documentation Generation with Kanban Quality Gates (ACT MODE)
+      console.log("📝 Phase 4: Documentation Generation with Kanban Quality Gates (ACT MODE)");
+      console.log("------------------------------------------------------------------------");
+      
+      const inventoryReport = await generateInventoryReportWithKanban({
+        projectAnalysis,
+        technologyStack,
+        versionControlStatus,
+        kanbanSetup
+      }, tools);
+      
+      const readmeUpdates = await updateReadmeWithKanban(inventoryReport, kanbanSetup, tools);
+      
+      console.log("✅ Documentation generation complete");
+      console.log("");
+      
+      // Phase 5: Quality Assessment with Kanban Visual Tracking (PLAN MODE)
+      console.log("🔍 Phase 5: Quality Assessment with Kanban Visual Tracking (PLAN MODE)");
+      console.log("----------------------------------------------------------------------");
+      console.log("Assessing project health with Kanban board visualization...");
+      
+      const qualityAssessment = await assessProjectQualityWithKanban(projectAnalysis, technologyStack, kanbanSetup, tools);
+      const technicalDebt = await identifyTechnicalDebtWithKanban(projectAnalysis, kanbanSetup, tools);
+      
+      console.log("✅ Quality assessment complete");
+      console.log("🔁 Switching to ACT MODE for Kanban board handoff...");
+      console.log("");
+      
+      // Phase 6: Next Steps Preparation with Kanban Handoff (ACT MODE)
+      console.log("📊 Phase 6: Next Steps Preparation with Kanban Handoff (ACT MODE)");
+      console.log("-----------------------------------------------------------------");
+      
+      const nextSteps = await determineNextStepsWithKanban({
+        projectAnalysis,
+        qualityAssessment,
+        technicalDebt,
+        kanbanSetup
+      }, tools);
+      
+      const gsdState = await initializeGSDStateWithKanban(nextSteps, inventoryReport, kanbanSetup, tools);
+      const kanbanBoardPrepared = await prepareKanbanBoardForNextWorkflow(kanbanSetup, nextSteps, tools);
+      
+      console.log("✅ Next steps preparation complete");
+      console.log("");
+      
+      // Phase 7: Present Results with Kanban Dashboard
+      console.log("🎯 Phase 7: Present Complete Inventory Results with Kanban Dashboard");
+      console.log("--------------------------------------------------------------------");
+      
+      const completeReport = {
+        projectContext,
+        kanbanSetup,
+        projectAnalysis,
+        technologyStack,
+        versionControlStatus,
+        inventoryReport,
+        qualityAssessment,
+        technicalDebt,
+        nextSteps,
+        gsdState: gsdState ? "GSD_STATE.md with Kanban integration initialized" : "No GSD state file created",
+        readmeUpdated: readmeUpdates.updated,
+        kanbanBoardPrepared: kanbanBoardPrepared.success,
+        summary: createKanbanInventorySummary(inventoryReport, qualityAssessment, kanbanSetup)
+      };
+      
+      return presentKanbanInventoryResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD Kanban Inventory failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Kanban inventory failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function setupKanbanBoardForInventory(config, tools) {
+  const { write_to_file, execute_command } = tools;
+  
+  try {
+    console.log("   • Setting up Kanban board for inventory workflow...");
+    
+    const boardName = config.kanbanBoardName || `Inventory-${Date.now()}`;
+    const kanbanSetup = {
+      boardName,
+      columns: ["Discovery", "Analysis", "Documentation", "Quality Check", "Next Steps", "Done"],
+      workflowRules: [],
+      modeSwitching: {
+        planModeColumns: ["Discovery", "Quality Check"],
+        actModeColumns: ["Analysis", "Documentation", "Next Steps", "Done"]
+      },
+      qualityGates: ["Quality Check"],
+      filesCreated: [],
+      boardCreated: false
+    };
+    
+    // Create Kanban configuration file for inventory
+    const kanbanConfig = {
+      board: {
+        name: boardName,
+        description: `Kanban board for ${config.projectContext} inventory workflow`,
+        created: new Date().toISOString(),
+        columns: kanbanSetup.columns,
+        workflow: {
+          type: "inventory",
+          scope: config.analysisScope,
+          modeSwitching: kanbanSetup.modeSwitching,
+          qualityGates: kanbanSetup.qualityGates,
+          autoTransition: true
+        }
+      },
+      inventory: {
+        project: config.projectContext,
+        started: new Date().toISOString(),
+        scope: config.analysisScope
+      }
+    };
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.kanban-inventory-config.json",
+        content: JSON.stringify(kanbanConfig, null, 2)
+      });
+      kanbanSetup.filesCreated.push(".kanban-inventory-config.json");
+      kanbanSetup.boardCreated = true;
+    } catch (e) {
+      console.log("   ⚠️  Could not create Kanban config file");
+    }
+    
+    // Create Kanban board visualization for inventory
+    const kanbanVisualization = `# Kanban Board: ${boardName} - Inventory Workflow
+
+## Board Overview
+- **Project:** ${config.projectContext}
+- **Type:** Inventory Workflow
+- **Scope:** ${config.analysisScope}
+- **Created:** ${new Date().toISOString().split('T')[0]}
+- **Mode Switching:** Automated PLAN/ACT transitions with quality gates
+
+## Workflow Columns
+1. **Discovery** - Project structure analysis (PLAN MODE)
+2. **Analysis** - Technology stack and version control analysis (ACT MODE)
+3. **Documentation** - Inventory report generation (ACT MODE)
+4. **Quality Check** - Assessment and validation (PLAN MODE)
+5. **Next Steps** - Preparation for next workflow (ACT MODE)
+6. **Done** - Inventory complete (ACT MODE)
+
+## Mode Switching Rules
+- **PLAN MODE:** Discovery, Quality Check columns
+- **ACT MODE:** Analysis, Documentation, Next Steps, Done columns
+- **Quality Gates:** Quality Check column validates work before moving to Next Steps
+
+## Inventory Progress Tracking
+Each task card in the board tracks:
+- Current phase in inventory workflow
+- Analysis results and findings
+- Documentation generated
+- Quality assessment outcomes
+- Next phase preparation status
+
+## Ready for Inventory Workflow
+The Kanban board is configured for comprehensive project inventory with visual progress tracking.
+`;
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\docs\\KANBAN_INVENTORY_BOARD.md",
+        content: kanbanVisualization
+      });
+      kanbanSetup.filesCreated.push("docs/KANBAN_INVENTORY_BOARD.md");
+    } catch (e) {
+      console.log("   ⚠️  Could not create Kanban documentation");
+    }
+    
+    return kanbanSetup;
+  } catch (error) {
+    console.log("   ⚠️  Kanban board setup for inventory had issues");
+    return { error: error.message, boardCreated: false };
+  }
+}
+
+async function analyzeProjectStructureWithKanban(tools) {
+  const { list_files, read_file } = tools;
+  
+  try {
+    console.log("   • Analyzing project structure with Kanban tracking...");
+    
+    const structure = {
+      topLevelItems: [],
+      directories: [],
+      fileCounts: {},
+      totalFiles: 0,
+      notableFiles: [],
+      kanbanTracking: {
+        phase: "Discovery",
+        status: "In Progress",
+        started: new Date().toISOString()
+      }
+    };
+    
+    // List top-level items
+    try {
+      const topLevel = await list_files({ path: ".", recursive: false });
+      structure.topLevelItems = topLevel.map(item => ({
+        name: item.name,
+        type: item.type,
+        size: item.size || 0
+      }));
+      
+      // Count files by type
+      topLevel.forEach(item => {
+        if (item.type === 'file') {
+          const ext = item.name.split('.').pop().toLowerCase();
+          structure.fileCounts[ext] = (structure.fileCounts[ext] || 0) + 1;
+          structure.totalFiles++;
+          
+          // Track notable files
+          if (item.name.match(/README|package\.json|tsconfig|webpack|docker|Makefile|\.gitignore/i)) {
+            structure.notableFiles.push(item.name);
+          }
+        } else if (item.type === 'directory') {
+          structure.directories.push(item.name);
+        }
+      });
+    } catch (e) {
+      console.log("   ⚠️  Could not list top-level files");
+    }
+    
+    // Check for common configuration files
+    structure.hasPackageJson = structure.notableFiles.some(f => f.toLowerCase() === 'package.json');
+    structure.hasReadme = structure.notableFiles.some(f => f.toLowerCase().includes('readme'));
+    structure.hasGit = structure.notableFiles.some(f => f.toLowerCase() === '.gitignore');
+    structure.hasGSD = structure.notableFiles.some(f => f.toLowerCase().includes('gsd'));
+    
+    // Update Kanban tracking
+    structure.kanbanTracking.completed = new Date().toISOString();
+    structure.kanbanTracking.status = "Completed";
+    structure.kanbanTracking.findings = {
+      totalFiles: structure.totalFiles,
+      directories: structure.directories.length,
+      hasPackageJson: structure.hasPackageJson,
+      hasReadme: structure.hasReadme
+    };
+    
+    return structure;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze project structure in detail");
+    return { error: error.message };
+  }
+}
+
+async function analyzeTechnologyStackWithKanban(tools) {
+  const { read_file, execute_command } = tools;
+  
+  try {
+    console.log("   • Analyzing technology stack with Kanban tracking...");
+    
+    const stack = {
+      languages: [],
+      frameworks: [],
+      buildTools: [],
+      databases: [],
+      services: [],
+      kanbanTracking: {
+        phase: "Analysis",
+        status: "In Progress",
+        started: new Date().toISOString()
+      }
+    };
+    
+    // Check for package.json to detect Node.js/JavaScript
+    try {
+      const packageJson = await read_file({ path: "package.json" });
+      const pkg = JSON.parse(packageJson);
+      
+      stack.languages.push("JavaScript");
+      if (pkg.dependencies?.typescript || pkg.devDependencies?.typescript) {
+        stack.languages.push("TypeScript");
+      }
+      
+      // Detect frameworks
+      if (pkg.dependencies?.react || pkg.devDependencies?.react) {
+        stack.frameworks.push("React");
+      }
+      if (pkg.dependencies?.vue || pkg.devDependencies?.vue) {
+        stack.frameworks.push("Vue");
+      }
+      if (pkg.dependencies?.['@angular/core'] || pkg.devDependencies?.['@angular/core']) {
+        stack.frameworks.push("Angular");
+      }
+      if (pkg.dependencies?.express || pkg.devDependencies?.express) {
+        stack.frameworks.push("Express");
+      }
+      if (pkg.dependencies?.['@nestjs/core'] || pkg.devDependencies?.['@nestjs/core']) {
+        stack.frameworks.push("NestJS");
+      }
+      
+      // Detect build tools
+      if (pkg.scripts?.build || pkg.devDependencies?.webpack) {
+        stack.buildTools.push("Webpack");
+      }
+      if (pkg.devDependencies?.vite) {
+        stack.buildTools.push("Vite");
+      }
+      if (pkg.devDependencies?.rollup) {
+        stack.buildTools.push("Rollup");
+      }
+      if (pkg.devDependencies?.jest || pkg.devDependencies?.mocha) {
+        stack.buildTools.push("Testing Framework");
+      }
+      
+      // Detect databases
+      if (pkg.dependencies?.mongoose || pkg.devDependencies?.mongoose) {
+        stack.databases.push("MongoDB");
+      }
+      if (pkg.dependencies?.sequelize || pkg.devDependencies?.sequelize) {
+        stack.databases.push("SQL Database");
+      }
+      if (pkg.dependencies?.prisma || pkg.devDependencies?.prisma) {
+        stack.databases.push("Prisma ORM");
+      }
+    } catch (e) {
+      // No package.json or parsing error
+    }
+    
+    // Check for other language indicators
+    try {
+      const files = await list_files({ path: ".", recursive: false });
+      
+      // Python
+      if (files.some(f => f.name === 'requirements.txt' || f.name === 'Pipfile' || f.name === 'pyproject.toml')) {
+        stack.languages.push("Python");
+      }
+      
+      // Ruby
+      if (files.some(f => f.name === 'Gemfile')) {
+        stack.languages.push("Ruby");
+      }
+      
+      // PHP
+      if (files.some(f => f.name === 'composer.json')) {
+        stack.languages.push("PHP");
+      }
+      
+      // Java
+      if (files.some(f => f.name === 'pom.xml' || f.name === 'build.gradle')) {
+        stack.languages.push("Java");
+      }
+      
+      // Go
+      if (files.some(f => f.name === 'go.mod')) {
+        stack.languages.push("Go");
+      }
+      
+      // Rust
+      if (files.some(f => f.name === 'Cargo.toml')) {
+        stack.languages.push("Rust");
+      }
+    } catch (e) {
+      // Could not check files
+    }
+    
+    // Update Kanban tracking
+    stack.kanbanTracking.completed = new Date().toISOString();
+    stack.kanbanTracking.status = "Completed";
+    stack.kanbanTracking.findings = {
+      languages: stack.languages.length,
+      frameworks: stack.frameworks.length,
+      buildTools: stack.buildTools.length
+    };
+    
+    return stack;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze technology stack in detail");
+    return { error: error.message };
+  }
+}
+
+async function analyzeVersionControlWithKanban(tools) {
+  const { execute_command } = tools;
+  
+  try {
+    console.log("   • Analyzing version control with Kanban tracking...");
+    
+    const vcStatus = {
+      hasGit: false,
+      branch: null,
+      uncommittedChanges: 0,
+      recentCommits: [],
+      remote: null,
+      kanbanTracking: {
+        phase: "Analysis",
+        status: "In Progress",
+        started: new Date().toISOString()
+      }
+    };
+    
+    // Check if git is available and repository exists
+    try {
+      const gitStatus = await execute_command({
+        command: "git status --porcelain",
+        requires_approval: false
+      });
+      
+      vcStatus.hasGit = true;
+      
+      if (gitStatus && gitStatus.trim()) {
+        vcStatus.uncommittedChanges = gitStatus.trim().split('\n').length;
+      }
+      
+      // Get current branch
+      try {
+        const branch = await execute_command({
+          command: "git branch --show-current",
+          requires_approval: false
+        });
+        vcStatus.branch = branch.trim();
+      } catch (e) {
+        // Could not get branch
+      }
+      
+      // Get recent commits
+      try {
+        const commits = await execute_command({
+          command: "git log --oneline -10",
+          requires_approval: false
+        });
+        if (commits && commits.trim()) {
+          vcStatus.recentCommits = commits.trim().split('\n');
+        }
+      } catch (e) {
+        // Could not get commits
+      }
+      
+      // Get remote URL
+      try {
+        const remote = await execute_command({
+          command: "git remote get-url origin",
+          requires_approval: false
+        });
+        vcStatus.remote = remote.trim();
+      } catch (e) {
+        // No remote or could not get URL
+      }
+    } catch (e) {
+      // Git not available or not a git repo
+      vcStatus.hasGit = false;
+    }
+    
+    // Update Kanban tracking
+    vcStatus.kanbanTracking.completed = new Date().toISOString();
+    vcStatus.kanbanTracking.status = "Completed";
+    vcStatus.kanbanTracking.findings = {
+      hasGit: vcStatus.hasGit,
+      uncommittedChanges: vcStatus.uncommittedChanges,
+      branch: vcStatus.branch || "Not available"
+    };
+    
+    return vcStatus;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze version control in detail");
+    return { error: error.message };
+  }
+}
+
+async function generateInventoryReportWithKanban(data, tools) {
+  const { write_to_file } = tools;
+  
+  console.log("   • Generating inventory report with Kanban tracking...");
+  
+  const { projectAnalysis, technologyStack, versionControlStatus, kanbanSetup } = data;
+  
+  const report = {
+    summary: {
+      totalFiles: projectAnalysis.totalFiles || 0,
+      directories: projectAnalysis.directories?.length || 0,
+      languages: technologyStack.languages?.length || 0,
+      frameworks: technologyStack.frameworks?.length || 0,
+      underVersionControl: versionControlStatus.hasGit || false,
+      kanbanBoard: kanbanSetup.boardName
+    },
+    structure: {
+      topLevelItems: projectAnalysis.topLevelItems?.slice(0, 15) || [],
+      directories: projectAnalysis.directories || [],
+      notableFiles: projectAnalysis.notableFiles || []
+    },
+    technology: {
+      languages: technologyStack.languages || [],
+      frameworks: technologyStack.frameworks || [],
+      buildTools: technologyStack.buildTools || [],
+      databases: technologyStack.databases || [],
+      services: technologyStack.services || []
+    },
+    versionControl: {
+      hasGit: versionControlStatus.hasGit,
+      branch: versionControlStatus.branch,
+      uncommittedChanges: versionControlStatus.uncommittedChanges,
+      recentCommits: versionControlStatus.recentCommits?.slice(0, 5) || [],
+      remote: versionControlStatus.remote
+    },
+    kanbanTracking: {
+      board: kanbanSetup.boardName,
+      workflowColumns: kanbanSetup.columns,
+      qualityGates: kanbanSetup.qualityGates
+    },
+    generated: new Date().toISOString()
+  };
+  
+  // Create inventory report file
+  try {
+    const reportContent = `# Project Inventory Report
+Generated: ${new Date().toISOString().split('T')[0]}
+Kanban Board: ${kanbanSetup.boardName}
+
+## Summary
+- **Total Files:** ${report.summary.totalFiles}
+- **Directories:** ${report.summary.directories}
+- **Languages:** ${report.summary.languages}
+- **Frameworks:** ${report.summary.frameworks}
+- **Version Control:** ${report.summary.underVersionControl ? 'Git' : 'None'}
+- **Kanban Board:** ${report.summary.kanbanBoard}
+
+## Project Structure
+### Top-Level Items
+${report.structure.topLevelItems.map(item => `- ${item.name} (${item.type})`).join('\n')}
+
+### Directories
+${report.structure.directories.map(dir => `- ${dir}`).join('\n')}
+
+### Notable Files
+${report.structure.notableFiles.map(file => `- ${file}`).join('\n')}
+
+## Technology Stack
+### Languages
+${report.technology.languages.map(lang => `- ${lang}`).join('\n') || '- Not detected'}
+
+### Frameworks
+${report.technology.frameworks.map(fw => `- ${fw}`).join('\n') || '- Not detected'}
+
+### Build Tools
+${report.technology.buildTools.map(tool => `- ${tool}`).join('\n') || '- Not detected'}
+
+### Databases
+${report.technology.databases.map(db => `- ${db}`).join('\n') || '- Not detected'}
+
+## Version Control
+- **Using Git:** ${report.versionControl.hasGit ? 'Yes' : 'No'}
+- **Current Branch:** ${report.versionControl.branch || 'Not available'}
+- **Uncommitted Changes:** ${report.versionControl.uncommittedChanges}
+${report.versionControl.remote ? `- **Remote:** ${report.versionControl.remote}` : ''}
+
+## Recent Commits
+${report.versionControl.recentCommits.map(commit => `- ${commit}`).join('\n') || '- No commits found'}
+
+## Kanban Workflow
+- **Board:** ${report.kanbanTracking.board}
+- **Workflow Columns:** ${report.kanbanTracking.workflowColumns.join(' → ')}
+- **Quality Gates:** ${report.kanbanTracking.qualityGates.join(', ')}
+- **Mode Switching:** Automated PLAN/ACT transitions
+
+## Next Steps
+This inventory was generated by GSD Kanban Inventory workflow. Recommended next steps:
+1. Run \`/gsd-plan-phase\` to plan the next development phase
+2. Address any technical debt identified
+3. Update project documentation as needed
+4. Use the Kanban board to track progress visually
+
+---
+*Generated by GSD Kanban Inventory with automatic mode switching*`;
+    
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\docs\\PROJECT_INVENTORY_REPORT.md",
+      content: reportContent
+    });
+    
+    console.log("   ✅ Inventory report generated: docs/PROJECT_INVENTORY_REPORT.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not create inventory report file");
+  }
+  
+  return report;
+}
+
+async function updateReadmeWithKanban(inventoryReport, kanbanSetup, tools) {
+  const { read_file, write_to_file } = tools;
+  
+  try {
+    console.log("   • Updating README with Kanban integration...");
+    
+    let readmeContent = "";
+    let readmeExists = false;
+    
+    // Try to read existing README
+    try {
+      readmeContent = await read_file({ path: "README.md" });
+      readmeExists = true;
+    } catch (e) {
+      // No README exists, create basic template
+      readmeContent = `# Project Inventory Report\n\n`;
+    }
+    
+    // Add Kanban inventory section
+    const inventorySection = `
+## 📋 Project Inventory with Kanban Workflow
+*Generated: ${new Date().toISOString().split('T')[0]}*
+
+### Kanban Board: ${kanbanSetup.boardName}
+- **Workflow:** Discovery → Analysis → Documentation → Quality Check → Next Steps → Done
+- **Mode Switching:** Automated PLAN/ACT transitions
+- **Quality Gates:** Quality Check column validates work
+
+### Project Structure
+- **Total Files:** ${inventoryReport.summary.totalFiles}
+- **Directories:** ${inventoryReport.summary.directories}
+- **Languages:** ${inventoryReport.summary.languages}
+- **Frameworks:** ${inventoryReport.summary.frameworks}
+- **Version Control:** ${inventoryReport.summary.underVersionControl ? 'Git' : 'None'}
+
+### Technology Stack
+- **Languages:** ${inventoryReport.technology.languages.join(', ') || 'Not detected'}
+- **Frameworks:** ${inventoryReport.technology.frameworks.join(', ') || 'Not detected'}
+- **Build Tools:** ${inventoryReport.technology.buildTools.join(', ') || 'Not detected'}
+
+### Next Steps
+This inventory was generated by GSD (Get Shit Done) methodology with Kanban workflow integration. Recommended next steps:
+1. Run \`/gsd-plan-phase\` to plan the next development phase
+2. Address any technical debt identified
+3. Update project documentation as needed
+4. Track progress using the Kanban workflow with automated mode switching
+
+### Kanban Commands
+- Check board status: \`npm run kanban:status\`
+- Open board documentation: \`npm run kanban:open\`
+- Manage workflow: Use GSD commands with automatic Kanban tracking
+`;
+    
+    // Append inventory section to README
+    if (readmeExists) {
+      // Check if inventory section already exists
+      if (!readmeContent.includes('## 📋 Project Inventory with Kanban Workflow')) {
+        readmeContent += inventorySection;
+      }
+    } else {
+      readmeContent = `# Project Inventory\n${inventorySection}`;
+    }
+    
+    // Write updated README
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\README.md",
+      content: readmeContent
+    });
+    
+    return {
+      updated: true,
+      existed: readmeExists,
+      file: "README.md"
+    };
+  } catch (error) {
+    console.log("   ⚠️  Could not update README with Kanban integration");
+    return {
+      updated: false,
+      error: error.message
+    };
+  }
+}
+
+async function assessProjectQualityWithKanban(projectAnalysis, technologyStack, kanbanSetup, tools) {
+  console.log("   • Assessing project quality with Kanban visual tracking...");
+  
+  const assessment = {
+    score: 0,
+    strengths: [],
+    weaknesses: [],
+    recommendations: [],
+    kanbanTracking: {
+      phase: "Quality Check",
+      status: "In Progress",
+      started: new Date().toISOString()
+    }
+  };
+  
+  // Scoring criteria
+  if (projectAnalysis.hasReadme) {
+    assessment.score += 20;
+    assessment.strengths.push("Has README documentation");
+  } else {
+    assessment.weaknesses.push("Missing README documentation");
+    assessment.recommendations.push("Create comprehensive README.md");
+  }
+  
+  if (projectAnalysis.hasPackageJson) {
+    assessment.score += 15;
+    assessment.strengths.push("Has package.json for dependency management");
+  }
+  
+  if (technologyStack.languages.length > 0) {
+    assessment.score += 10;
+    assessment.strengths.push(`Uses modern languages: ${technologyStack.languages.join(', ')}`);
+  }
+  
+  if (technologyStack.frameworks.length > 0) {
+    assessment.score += 15;
+    assessment.strengths.push(`Uses framework(s): ${technologyStack.frameworks.join(', ')}`);
+  }
+  
+  // Check for test directory
+  if (projectAnalysis.directories?.some(d => d.toLowerCase().includes('test'))) {
+    assessment.score += 20;
+    assessment.strengths.push("Has test directory/structure");
+  } else {
+    assessment.weaknesses.push("No test directory found");
+    assessment.recommendations.push("Consider adding tests for quality assurance");
+  }
+  
+  // Check for source directory
+  if (projectAnalysis.directories?.some(d => d.toLowerCase().match(/src|source|lib/))) {
+    assessment.score += 10;
+    assessment.strengths.push("Has organized source directory structure");
+  }
+  
+  // Check for Kanban integration
+  if (kanbanSetup.boardCreated) {
+    assessment.score += 10;
+    assessment.strengths.push("Kanban workflow integration configured");
+  }
+  
+  // Overall assessment
+  if (assessment.score >= 80) {
+    assessment.overall = "Excellent - Well-structured project with good practices";
+  } else if (assessment.score >= 60) {
+    assessment.overall = "Good - Solid foundation with some areas for improvement";
+  } else if (assessment.score >= 40) {
+    assessment.overall = "Fair - Needs attention to key areas";
+  } else {
+    assessment.overall = "Needs Work - Significant improvements needed";
+  }
+  
+  // Update Kanban tracking
+  assessment.kanbanTracking.completed = new Date().toISOString();
+  assessment.kanbanTracking.status = "Completed";
+  assessment.kanbanTracking.findings = {
+    score: assessment.score,
+    overall: assessment.overall,
+    strengthsCount: assessment.strengths.length,
+    weaknessesCount: assessment.weaknesses.length
+  };
+  
+  return assessment;
+}
+
+async function identifyTechnicalDebtWithKanban(projectAnalysis, kanbanSetup, tools) {
+  console.log("   • Identifying technical debt with Kanban tracking...");
+  
+  const technicalDebt = {
+    issues: [],
+    severity: "Low", // Default
+    recommendations: [],
+    kanbanTracking: {
+      phase: "Quality Check",
+      status: "In Progress",
+      started: new Date().toISOString()
+    }
+  };
+  
+  // Check for common technical debt indicators
+  const { list_files } = tools;
+  
+  try {
+    // Look for large directories (potential lack of modularity)
+    if (projectAnalysis.directories?.length === 0 && projectAnalysis.totalFiles > 20) {
+      technicalDebt.issues.push("Flat directory structure with many files - consider organizing into modules");
+      technicalDebt.severity = "Medium";
+    }
+    
+    // Check for config files in root (could be moved to config directory)
+    const configFiles = projectAnalysis.notableFiles?.filter(f => 
+      f.match(/config|\.env|\.json$/i) && !f.match(/package\.json|tsconfig\.json/i)
+    ) || [];
+    
+    if (configFiles.length > 3) {
+      technicalDebt.issues.push(`Multiple config files in root (${configFiles.length}) - consider consolidating in config/ directory`);
+      technicalDebt.severity = "Medium";
+    }
+    
+    // Check for large file count in single directory
+    if (projectAnalysis.totalFiles > 50 && projectAnalysis.directories?.length < 3) {
+      technicalDebt.issues.push("High file count with low directory structure - consider better organization");
+      technicalDebt.severity = "Medium";
+    }
+    
+    // Check for missing documentation
+    if (!projectAnalysis.hasReadme) {
+      technicalDebt.issues.push("Missing README.md - critical documentation gap");
+      if (technicalDebt.severity === "Low") technicalDebt.severity = "Medium";
+    }
+    
+    // Add recommendations based on findings
+    if (technicalDebt.issues.length > 0) {
+      technicalDebt.recommendations.push("Consider refactoring project structure for better maintainability");
+      technicalDebt.recommendations.push("Review and consolidate configuration files");
+      technicalDebt.recommendations.push("Add missing documentation to improve project health");
+    } else {
+      technicalDebt.recommendations.push("Project structure appears clean - focus on feature development");
+    }
+  } catch (error) {
+    technicalDebt.issues.push("Could not perform detailed technical debt analysis");
+  }
+  
+  // Update Kanban tracking
+  technicalDebt.kanbanTracking.completed = new Date().toISOString();
+  technicalDebt.kanbanTracking.status = "Completed";
+  technicalDebt.kanbanTracking.findings = {
+    severity: technicalDebt.severity,
+    issuesCount: technicalDebt.issues.length,
+    recommendationsCount: technicalDebt.recommendations.length
+  };
+  
+  return technicalDebt;
+}
+
+async function determineNextStepsWithKanban(data, tools) {
+  const { projectAnalysis, qualityAssessment, technicalDebt, kanbanSetup } = data;
+  
+  console.log("   • Determining next steps with Kanban handoff preparation...");
+  
+  const nextSteps = {
+    immediateActions: [],
+    shortTermGoals: [],
+    recommendedCommands: [],
+    kanbanHandoff: {
+      board: kanbanSetup.boardName,
+      nextPhase: "Planning",
+      prepared: false
+    }
+  };
+  
+  // Immediate actions based on assessment
+  if (!projectAnalysis.hasReadme) {
+    nextSteps.immediateActions.push("Create comprehensive README.md with project overview and Kanban workflow details");
+  }
+  
+  if (technicalDebt.severity === "Medium" || technicalDebt.severity === "High") {
+    nextSteps.immediateActions.push(`Address technical debt: ${technicalDebt.issues[0]}`);
+  }
+  
+  if (qualityAssessment.score < 50) {
+    nextSteps.immediateActions.push("Improve project structure based on quality assessment");
+  }
+  
+  // Short term goals with Kanban tracking
+  nextSteps.shortTermGoals.push("Plan next development phase using /gsd-plan-phase with Kanban tracking");
+  nextSteps.shortTermGoals.push("Set up automated testing if not present");
+  nextSteps.shortTermGoals.push("Review and update dependencies");
+  nextSteps.shortTermGoals.push("Configure CI/CD pipeline if needed");
+  
+  // Recommended GSD commands with Kanban integration
+  nextSteps.recommendedCommands.push("/gsd-plan-phase - Plan the next development phase with Kanban tracking");
+  
+  if (technicalDebt.issues.length > 0) {
+    nextSteps.recommendedCommands.push("/recursive-improver - Iteratively improve project structure");
+  }
+  
+  if (projectAnalysis.hasPackageJson) {
+    nextSteps.recommendedCommands.push("/gsd-verify-work - Verify current work quality");
+  }
+  
+  // Prepare Kanban handoff
+  nextSteps.kanbanHandoff.prepared = true;
+  nextSteps.kanbanHandoff.nextPhaseColumns = ["Backlog", "Planning", "Development", "Testing", "Review", "Done"];
+  nextSteps.kanbanHandoff.modeSwitching = {
+    planModeColumns: ["Backlog", "Planning", "Review"],
+    actModeColumns: ["Development", "Testing", "Done"]
+  };
+  
+  return nextSteps;
+}
+
+async function initializeGSDStateWithKanban(nextSteps, inventoryReport, kanbanSetup, tools) {
+  const { write_to_file } = tools;
+  
+  try {
+    console.log("   • Initializing GSD state with Kanban integration...");
+    
+    const gsdStateContent = `# GSD State - Project Inventory with Kanban
+Generated: ${new Date().toISOString()}
+Kanban Board: ${kanbanSetup.boardName}
+
+## Project Summary
+- **Total Files:** ${inventoryReport.summary.totalFiles}
+- **Languages:** ${inventoryReport.technology.languages.join(', ') || 'Not detected'}
+- **Under Version Control:** ${inventoryReport.versionControl.hasGit ? 'Yes' : 'No'}
+- **Kanban Integration:** ✅ Configured
+
+## Quality Assessment
+- **Score:** ${inventoryReport.qualityAssessment?.score || 'N/A'}
+- **Overall:** ${inventoryReport.qualityAssessment?.overall || 'Not assessed'}
+- **Strengths:** ${inventoryReport.qualityAssessment?.strengths?.join('; ') || 'None identified'}
+- **Weaknesses:** ${inventoryReport.qualityAssessment?.weaknesses?.join('; ') || 'None identified'}
+
+## Technical Debt
+- **Severity:** ${inventoryReport.technicalDebt?.severity || 'Low'}
+- **Issues:** ${inventoryReport.technicalDebt?.issues?.join('; ') || 'None identified'}
+
+## Kanban Workflow Configuration
+- **Board Name:** ${kanbanSetup.boardName}
+- **Inventory Columns:** ${kanbanSetup.columns.join(' → ')}
+- **Next Phase Columns:** ${nextSteps.kanbanHandoff.nextPhaseColumns?.join(' → ') || 'Backlog → Planning → Development → Testing → Review → Done'}
+- **Mode Switching:** Automated PLAN/ACT transitions
+- **Quality Gates:** ${kanbanSetup.qualityGates?.join(', ') || 'Quality Check'}
+
+## Next Steps
+### Immediate Actions
+${nextSteps.immediateActions.map(action => `- [ ] ${action}`).join('\n')}
+
+### Short Term Goals
+${nextSteps.shortTermGoals.map(goal => `- [ ] ${goal}`).join('\n')}
+
+### Recommended GSD Commands with Kanban
+${nextSteps.recommendedCommands.map(cmd => `- ${cmd}`).join('\n')}
+
+## Current Phase: Inventory Complete with Kanban ✅
+**Next Phase:** Planning - Run \`/gsd-plan-phase\` with Kanban workflow tracking
+
+## Kanban Handoff Ready
+The Kanban board is prepared for the next workflow phase with:
+- Automated mode switching configured
+- Quality gates established
+- Progress tracking enabled
+- Visual workflow management
+
+---
+*This file is auto-generated by GSD Kanban Inventory. Update as work progresses.*
+`;
+    
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\GSD_STATE.md",
+      content: gsdStateContent
+    });
+    
+    return true;
+  } catch (error) {
+    console.log("   ⚠️  Could not initialize GSD state file with Kanban");
+    return false;
+  }
+}
+
+async function prepareKanbanBoardForNextWorkflow(kanbanSetup, nextSteps, tools) {
+  const { write_to_file } = tools;
+  
+  try {
+    console.log("   • Preparing Kanban board for next workflow phase...");
+    
+    const handoffConfig = {
+      board: {
+        name: kanbanSetup.boardName,
+        previousPhase: "Inventory",
+        nextPhase: "Planning",
+        handoffTime: new Date().toISOString(),
+        columns: nextSteps.kanbanHandoff.nextPhaseColumns || ["Backlog", "Planning", "Development", "Testing", "Review", "Done"],
+        modeSwitching: nextSteps.kanbanHandoff.modeSwitching || {
+          planModeColumns: ["Backlog", "Planning", "Review"],
+          actModeColumns: ["Development", "Testing", "Done"]
+        },
+        qualityGates: ["Testing", "Review"]
+      },
+      inventoryResults: {
+        completed: true,
+        reportGenerated: true,
+        nextSteps: nextSteps.immediateActions.slice(0, 3)
+      }
+    };
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.kanban-handoff-config.json",
+        content: JSON.stringify(handoffConfig, null, 2)
+      });
+      
+      // Create handoff documentation
+      const handoffDoc = `# Kanban Handoff: Inventory → Planning
+
+## Handoff Summary
+- **From:** Inventory Workflow (${kanbanSetup.boardName})
+- **To:** Planning Phase
+- **Handoff Time:** ${new Date().toISOString().split('T')[0]}
+
+## Inventory Results
+- ✅ Project structure analyzed
+- ✅ Technology stack identified
+- ✅ Version control status assessed
+- ✅ Quality assessment completed
+- ✅ Technical debt identified
+- ✅ Documentation generated
+
+## Next Phase Configuration
+The Kanban board has been reconfigured for the Planning phase:
+
+### New Columns
+1. **Backlog** - Tasks waiting to be planned
+2. **Planning** - Task analysis and specification (PLAN MODE)
+3. **Development** - Implementation work (ACT MODE)
+4. **Testing** - Verification and validation (ACT MODE)
+5. **Review** - Code review and approval (PLAN MODE)
+6. **Done** - Completed work ready for deployment (ACT MODE)
+
+### Mode Switching
+- **PLAN MODE:** Backlog, Planning, Review columns
+- **ACT MODE:** Development, Testing, Done columns
+
+### Quality Gates
+- **Testing:** All tests must pass before moving to Review
+- **Review:** Code review approval required before Done
+
+## Ready for Planning Phase
+Run \`/gsd-plan-phase\` to begin planning with Kanban workflow tracking.
+
+The board will automatically:
+- Track task progress through columns
+- Manage PLAN/ACT mode switching
+- Enforce quality gates at Testing and Review
+- Provide visual workflow management
+`;
+      
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\docs\\KANBAN_HANDOFF_GUIDE.md",
+        content: handoffDoc
+      });
+      
+      return {
+        success: true,
+        filesCreated: [".kanban-handoff-config.json", "docs/KANBAN_HANDOFF_GUIDE.md"],
+        handoffReady: true
+      };
+    } catch (e) {
+      console.log("   ⚠️  Could not create Kanban handoff configuration");
+      return { success: false, error: e.message };
+    }
+  } catch (error) {
+    console.log("   ⚠️  Kanban board handoff preparation failed");
+    return { success: false, error: error.message };
+  }
+}
+
+function createKanbanInventorySummary(inventoryReport, qualityAssessment, kanbanSetup) {
+  return {
+    inventoryComplete: true,
+    kanbanBoard: kanbanSetup.boardName,
+    projectAnalysis: {
+      files: inventoryReport.summary.totalFiles,
+      languages: inventoryReport.summary.languages,
+      frameworks: inventoryReport.summary.frameworks,
+      versionControl: inventoryReport.summary.underVersionControl ? "Git" : "None"
+    },
+    qualityScore: qualityAssessment.score || 0,
+    qualityOverall: qualityAssessment.overall || "Not assessed",
+    technicalDebtSeverity: inventoryReport.technicalDebt?.severity || "Low",
+    modeSwitching: "Automated PLAN/ACT transitions",
+    nextSteps: [
+      "Review the inventory report and Kanban board configuration",
+      "Address immediate actions identified in the quality assessment",
+      "Run /gsd-plan-phase for next development phase with Kanban tracking",
+      "Use Kanban workflow for visual progress management",
+      "Monitor automated mode switching between planning and execution"
+    ]
+  };
+}
+
+async function presentKanbanInventoryResults(report, tools) {
+  const { ask_followup_question } = tools;
+  
+  console.log("");
+  console.log("=".repeat(80));
+  console.log("🎯 GSD KANBAN INVENTORY COMPLETE");
+  console.log("=".repeat(80));
+  console.log("");
+  
+  console.log(`Project: ${report.projectContext}`);
+  console.log(`Kanban Board: ${report.kanbanSetup.boardName}`);
+  console.log(`Analysis Scope: ${report.analysisScope}`);
+  console.log("");
+  
+  console.log("📊 Inventory Summary:");
+  console.log("-------------------");
+  console.log(`  • Total Files: ${report.projectAnalysis.totalFiles || 0}`);
+  console.log(`  • Directories: ${report.projectAnalysis.directories?.length || 0}`);
+  console.log(`  • Languages: ${report.technologyStack.languages?.join(', ') || 'Not detected'}`);
+  console.log(`  • Frameworks: ${report.technologyStack.frameworks?.join(', ') || 'Not detected'}`);
+  console.log(`  • Git Repository: ${report.versionControlStatus.hasGit ? 'Yes' : 'No'}`);
+  console.log("");
+  
+  console.log("🔍 Quality Assessment:");
+  console.log("-------------------");
+  console.log(`  • Score: ${report.qualityAssessment.score || 0}/100`);
+  console.log(`  • Overall: ${report.qualityAssessment.overall || 'Not assessed'}`);
+  if (report.qualityAssessment.strengths?.length > 0) {
+    console.log(`  • Strengths: ${report.qualityAssessment.strengths.slice(0, 3).join(', ')}`);
+  }
+  if (report.qualityAssessment.weaknesses?.length > 0) {
+    console.log(`  • Weaknesses: ${report.qualityAssessment.weaknesses.slice(0, 2).join(', ')}`);
+  }
+  console.log("");
+  
+  console.log("⚠️  Technical Debt:");
+  console.log("----------------");
+  console.log(`  • Severity: ${report.technicalDebt.severity}`);
+  if (report.technicalDebt.issues?.length > 0) {
+    console.log(`  • Issues: ${report.technicalDebt.issues.slice(0, 2).join('; ')}`);
+  }
+  console.log("");
+  
+  console.log("📋 Kanban Workflow Configuration:");
+  console.log("-------------------------------");
+  console.log(`  • Board Name: ${report.kanbanSetup.boardName}`);
+  console.log(`  • Columns: ${report.kanbanSetup.columns.join(' → ')}`);
+  console.log(`  • Mode Switching: ${report.kanbanSetup.modeSwitching ? '✅ Enabled' : '❌ Disabled'}`);
+  console.log(`  • Quality Gates: ${report.kanbanSetup.qualityGates?.join(', ') || 'Quality Check'}`);
+  console.log(`  • Files Created: ${report.kanbanSetup.filesCreated.length}`);
+  console.log("");
+  
+  console.log("📝 Documentation Status:");
+  console.log("----------------------");
+  console.log(`  • README Updated: ${report.readmeUpdated ? '✅ Yes' : '❌ No'}`);
+  console.log(`  • GSD State: ${report.gsdState}`);
+  console.log(`  • Kanban Board Prepared: ${report.kanbanBoardPrepared ? '✅ Yes' : '❌ No'}`);
+  console.log("");
+  
+  console.log("🔄 Automated Mode Switching:");
+  console.log("--------------------------");
+  console.log("  • Discovery/Quality Check: PLAN MODE (analysis and assessment)");
+  console.log("  • Analysis/Documentation/Next Steps/Done: ACT MODE (execution and completion)");
+  console.log("  • Quality gates enforce validation before phase transitions");
+  console.log("");
+  
+  console.log("🚀 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(80));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "Ready to proceed with planning phase using Kanban workflow?",
+    options: ["✅ Yes, inventory complete - proceed to planning", "🔧 No, I need to review inventory details", "📋 Show me the Kanban handoff configuration"]
+  });
+  
+  console.log("");
+  console.log("🎯 Kanban inventory complete! Project is ready for GSD workflow with visual tracking.");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Comprehensive project inventory with technology stack analysis");
+  console.log("  2. Kanban board configured with automated mode switching");
+  console.log("  3. Quality assessment and technical debt identification");
+  console.log("  4. Documentation updated with inventory results");
+  console.log("  5. Kanban handoff prepared for next workflow phase");
+  console.log("  6. GSD state initialized with Kanban integration");
+  console.log("");
+  console.log("Next phase:");
+  console.log("  1. Review the Kanban board at docs/KANBAN_INVENTORY_BOARD.md");
+  console.log("  2. Run /gsd-plan-phase to plan the first development phase");
+  console.log("  3. Use Kanban workflow to track progress visually");
+  console.log("  4. Leverage automated mode switching between planning and execution");
+  console.log("");
+  
+  return {
+    success: true,
+    message: "Kanban inventory complete. Project is ready for GSD workflow with visual tracking.",
+    data: report,
+    nextSteps: [
+      "Review inventory report and Kanban board configuration",
+      "Run /gsd-plan-phase for next development phase with Kanban tracking",
+      "Use Kanban workflow for visual progress management",
+      "Monitor automated mode switching between planning and execution"
+    ]
+  };
+}

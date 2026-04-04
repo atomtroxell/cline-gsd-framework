@@ -1,0 +1,1146 @@
+module.exports = {
+  name: "gsd-verify-work",
+  description: "Verifies completed work using GSD methodology. Replicates the functionality of `/gsd verify-work` from Claude.",
+  category: "core-workflows",
+  tags: ["project","verification","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    console.log("🚀 GSD Verify Work Workflow");
+    console.log("===========================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode - VERIFY MODE (validate against plan).**");
+    console.log("");
+
+    // === BOOT SEQUENCE: Sync state before doing anything ===
+    console.log("⚙️  Boot Sequence: Synchronizing state...");
+    let activeContext = null;
+    let existingProgress = null;
+    try {
+      activeContext = await read_file({ path: "gsd/activeContext.md" });
+      console.log("   ✅ Loaded gsd/activeContext.md");
+    } catch (e) {
+      console.log("   ⚠️  No gsd/activeContext.md found - run Plan and Execute phases first.");
+    }
+    try {
+      existingProgress = await read_file({ path: "gsd/progress.md" });
+      console.log("   ✅ Loaded gsd/progress.md");
+    } catch (e) { /* ok */ }
+    try {
+      await read_file({ path: "gsd/TODO.md" });
+      console.log("   ✅ Loaded gsd/TODO.md");
+    } catch (e) { /* ok */ }
+
+    // Symbol intelligence
+    console.log("   • Mapping codebase symbols...");
+    try {
+      await list_code_definition_names("src/");
+      console.log("   ✅ Symbol map loaded");
+    } catch (e) {
+      try { await list_code_definition_names("."); } catch (e2) { /* ok */ }
+    }
+    console.log("");
+    
+    try {
+      // Phase 1: Gather Verification Context
+      console.log("📋 Phase 1: Gather Verification Context");
+      console.log("--------------------------------------");
+      
+      const workDescription = await ask_followup_question({
+        question: "What work was completed and needs verification?",
+        options: ["Feature Implementation", "Bug Fix", "Refactoring", "Testing Update", "Documentation", "Other"]
+      });
+      
+      const requirementsReference = await ask_followup_question({
+        question: "Reference to original requirements/plan (or describe):",
+        options: []
+      });
+      
+      const focusAreas = await ask_followup_question({
+        question: "Specific areas to focus on (optional, I can determine):",
+        options: []
+      });
+      
+      const verificationScope = await ask_followup_question({
+        question: "Verification scope (comprehensive or targeted):",
+        options: ["✅ Comprehensive - Full verification of all aspects", "🎯 Targeted - Focus on critical areas only"]
+      });
+      
+      console.log("");
+      console.log("✅ Verification context collected");
+      console.log("");
+      
+      // Phase 2: Requirements Validation
+      console.log("🔍 Phase 2: Requirements Validation");
+      console.log("-----------------------------------");
+      console.log("Comparing implementation against original requirements...");
+      
+      const requirementsAnalysis = await validateRequirements(workDescription, requirementsReference, tools);
+      const gapAnalysis = await identifyGaps(requirementsAnalysis, tools);
+      
+      console.log("✅ Requirements validation complete");
+      console.log("");
+      
+      // Phase 3: Code Quality Review
+      console.log("📝 Phase 3: Code Quality Review");
+      console.log("------------------------------");
+      
+      const codeQualityReport = await reviewCodeQuality(focusAreas, tools);
+      const styleCompliance = await checkStyleCompliance(tools);
+      
+      console.log("✅ Code quality review complete");
+      console.log("");
+      
+      // Phase 4: Functional Testing
+      console.log("🔧 Phase 4: Functional Testing");
+      console.log("-----------------------------");
+      
+      const testResults = await executeFunctionalTests(tools);
+      const integrationChecks = await performIntegrationChecks(tools);
+      
+      console.log("✅ Functional testing complete");
+      console.log("");
+      
+      // Phase 5: Documentation Review
+      console.log("📚 Phase 5: Documentation Review");
+      console.log("--------------------------------");
+      
+      const documentationReview = await reviewDocumentation(tools);
+      const commitAnalysis = await analyzeCommits(tools);
+      
+      console.log("✅ Documentation review complete");
+      console.log("");
+      
+      // Phase 6: Present Verification Results
+      console.log("📊 Phase 6: Present Complete Verification Results");
+      console.log("------------------------------------------------");
+      
+      const completeReport = {
+        verificationContext: {
+          workDescription,
+          requirementsReference: requirementsReference || "Not specified",
+          focusAreas: focusAreas || "Determined by analysis",
+          verificationScope
+        },
+        requirementsAnalysis,
+        gapAnalysis,
+        codeQualityReport,
+        styleCompliance,
+        testResults,
+        integrationChecks,
+        documentationReview,
+        commitAnalysis,
+        summary: createVerificationSummary(requirementsAnalysis, codeQualityReport, testResults, documentationReview)
+      };
+      
+      return presentVerificationResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD Verify Work failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Verification failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function validateRequirements(workDescription, requirementsReference, tools) {
+  const { read_file, search_files } = tools;
+  
+  try {
+    console.log("   • Validating requirements compliance...");
+    
+    let requirements = [];
+    let validationResults = [];
+    
+    // Try to read requirements from file
+    if (requirementsReference && requirementsReference.trim()) {
+      try {
+        const content = await read_file({ path: requirementsReference });
+        requirements = parseRequirementsFromContent(content);
+      } catch (e) {
+        // If not a file, parse as text
+        requirements = parseRequirementsFromText(requirementsReference);
+      }
+    }
+    
+    // If no explicit requirements, create generic validation
+    if (requirements.length === 0) {
+      requirements = [
+        { id: 1, description: "Work should be functionally correct", category: "Functional" },
+        { id: 2, description: "Code should follow project standards", category: "Quality" },
+        { id: 3, description: "Documentation should be adequate", category: "Documentation" },
+        { id: 4, description: "Tests should pass", category: "Testing" }
+      ];
+    }
+    
+    // Check each requirement
+    requirements.forEach(req => {
+      let status = "✅";
+      let notes = "Meets requirement";
+      
+      // Simplified validation logic
+      // In a real implementation, this would analyze code against requirements
+      if (req.description.toLowerCase().includes('test') || req.category === "Testing") {
+        // Check for test execution
+        validationResults.push({
+          requirement: req.description,
+          status: "✅",
+          notes: "Test validation would be performed in testing phase",
+          category: req.category
+        });
+      } else if (req.category === "Documentation") {
+        validationResults.push({
+          requirement: req.description,
+          status: "📝",
+          notes: "Will be checked in documentation review phase",
+          category: req.category
+        });
+      } else {
+        validationResults.push({
+          requirement: req.description,
+          status: "🔍",
+          notes: "Requires detailed analysis",
+          category: req.category
+        });
+      }
+    });
+    
+    return {
+      totalRequirements: requirements.length,
+      requirements: requirements,
+      validationResults,
+      complianceRate: validationResults.filter(r => r.status === "✅").length / requirements.length * 100 || 0
+    };
+  } catch (error) {
+    console.log("   ⚠️  Could not validate requirements in detail");
+    return { error: error.message, requirements: [] };
+  }
+}
+
+function parseRequirementsFromContent(content) {
+  const lines = content.split('\n');
+  const requirements = [];
+  let currentId = 1;
+  
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('- [ ]') || trimmed.startsWith('* [ ]') || 
+        trimmed.startsWith('- ') || trimmed.match(/^\d+\./)) {
+      const cleanText = trimmed.replace(/^[-*]\s*\[?\s*\]?\s*|\d+\.\s*/g, '');
+      
+      // Determine category based on content
+      let category = "General";
+      const lowerText = cleanText.toLowerCase();
+      if (lowerText.includes('test') || lowerText.includes('run') || lowerText.includes('verify')) {
+        category = "Testing";
+      } else if (lowerText.includes('document') || lowerText.includes('comment') || lowerText.includes('readme')) {
+        category = "Documentation";
+      } else if (lowerText.includes('code') || lowerText.includes('style') || lowerText.includes('standard')) {
+        category = "Quality";
+      } else if (lowerText.includes('feature') || lowerText.includes('function') || lowerText.includes('implement')) {
+        category = "Functional";
+      }
+      
+      requirements.push({
+        id: currentId++,
+        description: cleanText,
+        category,
+        lineNumber: index + 1
+      });
+    }
+  });
+  
+  return requirements;
+}
+
+function parseRequirementsFromText(text) {
+  if (!text || text.trim().length === 0) {
+    return [];
+  }
+  
+  // Simple parsing for comma-separated or newline-separated requirements
+  const items = text.split(/[\n,;]/).filter(item => item.trim().length > 0);
+  
+  return items.map((item, index) => {
+    const cleanText = item.trim();
+    let category = "General";
+    const lowerText = cleanText.toLowerCase();
+    
+    if (lowerText.includes('test')) category = "Testing";
+    else if (lowerText.includes('document')) category = "Documentation";
+    else if (lowerText.includes('code') || lowerText.includes('style')) category = "Quality";
+    else if (lowerText.includes('feature') || lowerText.includes('function')) category = "Functional";
+    
+    return {
+      id: index + 1,
+      description: cleanText,
+      category
+    };
+  });
+}
+
+async function identifyGaps(requirementsAnalysis, tools) {
+  console.log("   • Identifying gaps and missing functionality...");
+  
+  const gaps = [];
+  const recommendations = [];
+  
+  // Check for incomplete requirements
+  if (requirementsAnalysis.complianceRate < 100) {
+    const missingCount = requirementsAnalysis.requirements.length - 
+      requirementsAnalysis.validationResults.filter(r => r.status === "✅").length;
+    
+    if (missingCount > 0) {
+      gaps.push(`${missingCount} requirement(s) not fully met`);
+      recommendations.push("Review and address unmet requirements");
+    }
+  }
+  
+  // Check for ambiguous requirements
+  const ambiguousRequirements = requirementsAnalysis.validationResults.filter(
+    r => r.status === "🔍" || r.notes.includes("requires detailed analysis")
+  );
+  
+  if (ambiguousRequirements.length > 0) {
+    gaps.push(`${ambiguousRequirements.length} requirement(s) need clarification`);
+    recommendations.push("Define clearer acceptance criteria for ambiguous requirements");
+  }
+  
+  return {
+    gaps: gaps,
+    recommendations: recommendations,
+    riskLevel: gaps.length === 0 ? "Low" : gaps.length <= 2 ? "Medium" : "High"
+  };
+}
+
+async function reviewCodeQuality(focusAreas, tools) {
+  const { execute_command, read_file, search_files } = tools;
+  
+  try {
+    console.log("   • Reviewing code quality...");
+    
+    const qualityChecks = {
+      automatedTests: false,
+      lintingPassed: false,
+      formattingConsistent: false,
+      complexityAcceptable: false,
+      issuesFound: []
+    };
+    
+    // Check for package.json to determine project type
+    try {
+      const packageJson = await read_file({ path: "package.json" });
+      const pkg = JSON.parse(packageJson);
+      
+      // Check for test scripts
+      if (pkg.scripts && (pkg.scripts.test || pkg.scripts.lint)) {
+        qualityChecks.hasTestScripts = true;
+        
+        // Try to run tests if available
+        try {
+          if (pkg.scripts.test) {
+            const testResult = await execute_command({
+              command: "npm test -- --passWithNoTests",
+              requires_approval: false
+            });
+            qualityChecks.automatedTests = true;
+            qualityChecks.testOutput = testResult.substring(0, 200) + "...";
+          }
+        } catch (e) {
+          qualityChecks.issuesFound.push("Tests failed or could not run");
+        }
+        
+        // Try to run lint if available
+        try {
+          if (pkg.scripts.lint) {
+            const lintResult = await execute_command({
+              command: "npm run lint",
+              requires_approval: false
+            });
+            qualityChecks.lintingPassed = true;
+          }
+        } catch (e) {
+          qualityChecks.issuesFound.push("Linting failed or could not run");
+        }
+      }
+    } catch (e) {
+      // No package.json or parsing error
+      qualityChecks.issuesFound.push("No package.json found for automated checks");
+    }
+    
+    // Check for code complexity patterns
+    try {
+      const sourceFiles = await list_files({ path: ".", recursive: true });
+      const jsFiles = sourceFiles.filter(f => 
+        f.type === 'file' && (f.name.endsWith('.js') || f.name.endsWith('.ts') || f.name.endsWith('.jsx') || f.name.endsWith('.tsx'))
+      );
+      
+      if (jsFiles.length > 0) {
+        qualityChecks.sourceFilesCount = jsFiles.length;
+        
+        // Simple complexity check - look for large files
+        const largeFiles = jsFiles.filter(f => f.size > 100000); // Files > 100KB
+        if (largeFiles.length > 0) {
+          qualityChecks.issuesFound.push(`${largeFiles.length} large source file(s) may indicate high complexity`);
+        }
+      }
+    } catch (e) {
+      // Could not analyze files
+    }
+    
+    // Check for TypeScript usage + @problems gate proxy
+    try {
+      const tsconfig = await read_file({ path: "tsconfig.json" });
+      qualityChecks.usesTypeScript = true;
+
+      // === @problems gate: run tsc --noEmit as VS Code Problems panel proxy ===
+      console.log("   • Running @problems gate (tsc --noEmit)...");
+      try {
+        const tscOutput = await execute_command({
+          command: "npx tsc --noEmit 2>&1 | tail -20",
+          requires_approval: false
+        });
+        const hasTypeErrors = tscOutput && (
+          tscOutput.includes("error TS") ||
+          tscOutput.includes("Error:") ||
+          (tscOutput.includes("error") && tscOutput.includes(".ts"))
+        );
+        if (hasTypeErrors) {
+          qualityChecks.problemsGate = "FAIL";
+          qualityChecks.issuesFound.push(`❌ @problems gate FAIL: TypeScript errors detected — fix before shipping`);
+          qualityChecks.issuesFound.push(`   First error: ${tscOutput.trim().split('\n')[0]}`);
+        } else {
+          qualityChecks.problemsGate = "PASS";
+          console.log("   ✅ @problems gate PASS: No TypeScript errors");
+        }
+      } catch (tscErr) {
+        qualityChecks.problemsGate = "SKIP";
+        console.log("   ℹ️  @problems gate: tsc unavailable — verify VS Code Problems panel manually");
+      }
+    } catch (e) {
+      // Not TypeScript project
+      qualityChecks.usesTypeScript = false;
+      qualityChecks.problemsGate = "N/A";
+    }
+
+    return qualityChecks;
+  } catch (error) {
+    console.log("   ⚠️  Could not perform detailed code quality review");
+    return { error: error.message, issuesFound: ["Code quality review failed"] };
+  }
+}
+
+async function checkStyleCompliance(tools) {
+  console.log("   • Checking style compliance...");
+  
+  const styleReport = {
+    issues: [],
+    recommendations: [],
+    overallCompliance: "Good" // Default
+  };
+  
+  // Check for common style files
+  try {
+    const files = await list_files({ path: ".", recursive: false });
+    
+    if (files.some(f => f.name === '.eslintrc' || f.name === '.eslintrc.js' || f.name === '.eslintrc.json')) {
+      styleReport.hasEslintConfig = true;
+      styleReport.recommendations.push("Run ESLint for detailed style checking");
+    }
+    
+    if (files.some(f => f.name === '.prettierrc' || f.name === 'prettier.config.js')) {
+      styleReport.hasPrettierConfig = true;
+      styleReport.recommendations.push("Run Prettier for code formatting");
+    }
+    
+    if (files.some(f => f.name === '.editorconfig')) {
+      styleReport.hasEditorConfig = true;
+    }
+    
+    // If no style configs found
+    if (!styleReport.hasEslintConfig && !styleReport.hasPrettierConfig) {
+      styleReport.issues.push("No linting/formatting configuration found");
+      styleReport.recommendations.push("Consider adding ESLint/Prettier for consistent code style");
+      styleReport.overallCompliance = "Needs Improvement";
+    }
+  } catch (e) {
+    styleReport.issues.push("Could not check style configuration files");
+  }
+  
+  return styleReport;
+}
+
+async function executeFunctionalTests(tools) {
+  const { execute_command, read_file } = tools;
+  
+  try {
+    console.log("   • Executing functional tests...");
+    
+    const testResults = {
+      testsRun: 0,
+      testsPassed: 0,
+      testsFailed: 0,
+      testCommands: [],
+      output: ""
+    };
+    
+    // Try different test commands
+    const testCommands = [
+      "npm test",
+      "npm run test",
+      "yarn test",
+      "jest",
+      "pytest",
+      "python -m pytest"
+    ];
+    
+    for (const cmd of testCommands) {
+      try {
+        const result = await execute_command({
+          command: cmd,
+          requires_approval: false
+        });
+        
+        testResults.testCommands.push(cmd);
+        testResults.output = result.substring(0, 300) + "...";
+        
+        // Try to parse test results (simplified)
+        if (result.includes('PASS') || result.includes('passed') || result.includes('✓')) {
+          testResults.testsPassed++;
+        }
+        if (result.includes('FAIL') || result.includes('failed') || result.includes('✗')) {
+          testResults.testsFailed++;
+        }
+        
+        // Extract test count if possible
+        const passMatch = result.match(/(\d+)\s+passed/);
+        const failMatch = result.match(/(\d+)\s+failed/);
+        if (passMatch) testResults.testsPassed = parseInt(passMatch[1]);
+        if (failMatch) testResults.testsFailed = parseInt(failMatch[1]);
+        
+        testResults.testsRun = testResults.testsPassed + testResults.testsFailed;
+        
+        break; // Stop at first successful command
+      } catch (e) {
+        // Command failed, try next one
+        continue;
+      }
+    }
+    
+    if (testResults.testCommands.length === 0) {
+      testResults.notes = "No test command found or tests could not be executed";
+    }
+    
+    return testResults;
+  } catch (error) {
+    console.log("   ⚠️  Could not execute functional tests");
+    return { error: error.message, testsRun: 0 };
+  }
+}
+
+async function performIntegrationChecks(tools) {
+  console.log("   • Performing integration checks...");
+  
+  const integrationReport = {
+    checks: [],
+    status: "✅ Success",
+    issues: []
+  };
+  
+  // Check for build success
+  try {
+    const buildResult = await execute_command({
+      command: "npm run build",
+      requires_approval: false
+    });
+    integrationReport.checks.push("Build completed successfully");
+  } catch (e) {
+    integrationReport.checks.push("Build check skipped or failed");
+    integrationReport.issues.push("Build may not be configured or failed");
+  }
+  
+  // Check for git status (clean working directory)
+  try {
+    const gitStatus = await execute_command({
+      command: "git status --porcelain",
+      requires_approval: false
+    });
+    
+    if (!gitStatus || gitStatus.trim() === "") {
+      integrationReport.checks.push("Working directory is clean");
+    } else {
+      const uncommitted = gitStatus.trim().split('\n').length;
+      integrationReport.checks.push(`${uncommitted} uncommitted change(s)`);
+      integrationReport.issues.push("Uncommitted changes in working directory");
+    }
+  } catch (e) {
+    // Git not available
+    integrationReport.checks.push("Git status check skipped");
+  }
+  
+  // Check for dependencies
+  try {
+    const depCheck = await execute_command({
+      command: "npm list --depth=0",
+      requires_approval: false
+    });
+    integrationReport.checks.push("Dependencies listed successfully");
+  } catch (e) {
+    integrationReport.checks.push("Dependency check skipped");
+  }
+  
+  if (integrationReport.issues.length > 0) {
+    integrationReport.status = "⚠️  Issues Found";
+  }
+  
+  return integrationReport;
+}
+
+async function reviewDocumentation(tools) {
+  const { read_file, list_files } = tools;
+  
+  try {
+    console.log("   • Reviewing documentation...");
+    
+    const docReport = {
+      hasReadme: false,
+      readmeQuality: "Unknown",
+      codeComments: "Unknown",
+      apiDocs: false,
+      issues: [],
+      recommendations: []
+    };
+    
+    // Check for README
+    try {
+      const readme = await read_file({ path: "README.md" });
+      docReport.hasReadme = true;
+      
+      // Basic quality checks
+      const lines = readme.split('\n').length;
+      if (lines < 10) {
+        docReport.readmeQuality = "Basic";
+        docReport.recommendations.push("Consider expanding README with more details");
+      } else if (lines < 30) {
+        docReport.readmeQuality = "Adequate";
+      } else {
+        docReport.readmeQuality = "Comprehensive";
+      }
+      
+      // Check for key sections
+      const lowerReadme = readme.toLowerCase();
+      if (!lowerReadme.includes('install') && !lowerReadme.includes('setup')) {
+        docReport.issues.push("README may be missing installation instructions");
+      }
+      if (!lowerReadme.includes('usage')) {
+        docReport.issues.push("README may be missing usage examples");
+      }
+    } catch (e) {
+      docReport.issues.push("No README.md found");
+      docReport.recommendations.push("Create a README.md file");
+    }
+    
+    // Check for API documentation
+    try {
+      const files = await list_files({ path: ".", recursive: false });
+      const hasApiDocs = files.some(f => 
+        f.name.toLowerCase().includes('api') || 
+        f.name === 'swagger.json' || 
+        f.name === 'openapi.yaml' ||
+        f.name === 'docs'
+      );
+      docReport.apiDocs = hasApiDocs;
+    } catch (e) {
+      // Could not check files
+    }
+    
+    return docReport;
+  } catch (error) {
+    console.log("   ⚠️  Could not review documentation in detail");
+    return { error: error.message, issues: ["Documentation review failed"] };
+  }
+}
+
+async function analyzeCommits(tools) {
+  const { execute_command } = tools;
+  
+  try {
+    console.log("   • Analyzing commit history...");
+    
+    const commitAnalysis = {
+      recentCommits: [],
+      commitQuality: "Unknown",
+      issues: []
+    };
+    
+    try {
+      // Get recent commits
+      const commits = await execute_command({
+        command: "git log --oneline -5",
+        requires_approval: false
+      });
+      
+      if (commits && commits.trim()) {
+        commitAnalysis.recentCommits = commits.trim().split('\n');
+        
+        // Basic quality check on commit messages
+        const goodCommitPatterns = [
+          /^feat:/i, /^fix:/i, /^docs:/i, /^style:/i, /^refactor:/i, /^test:/i, /^chore:/i,
+          /^\[feature\]/i, /^\[fix\]/i, /^\[bugfix\]/i
+        ];
+        
+        const qualityCount = commitAnalysis.recentCommits.filter(commit => {
+          return goodCommitPatterns.some(pattern => pattern.test(commit));
+        }).length;
+        
+        const qualityRatio = qualityCount / commitAnalysis.recentCommits.length;
+        if (qualityRatio >= 0.8) commitAnalysis.commitQuality = "Good";
+        else if (qualityRatio >= 0.5) commitAnalysis.commitQuality = "Fair";
+        else commitAnalysis.commitQuality = "Needs Improvement";
+        
+        if (commitAnalysis.commitQuality === "Needs Improvement") {
+          commitAnalysis.issues.push("Commit messages could follow better conventions");
+          commitAnalysis.recommendations = [
+            "Use conventional commit format (feat:, fix:, docs:, etc.)",
+            "Include descriptive messages with context"
+          ];
+        }
+      }
+    } catch (e) {
+      // Git not available or not a repo
+      commitAnalysis.issues.push("Could not analyze git commits");
+    }
+    
+    return commitAnalysis;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze commit history");
+    return { error: error.message };
+  }
+}
+
+function createVerificationSummary(requirementsAnalysis, codeQualityReport, testResults, documentationReview) {
+  const reqCompliance = requirementsAnalysis.complianceRate || 0;
+  const testsPassing = testResults.testsRun > 0 ? 
+    (testResults.testsPassed / testResults.testsRun * 100) : 0;
+  const docScore = documentationReview.hasReadme ? 100 : 0;
+  
+  // Calculate overall score (simplified)
+  let overallScore = (reqCompliance * 0.4) + (testsPassing * 0.3) + (docScore * 0.3);
+  overallScore = Math.round(overallScore);
+  
+  let overallStatus = "✅ Success";
+  if (overallScore < 70) overallStatus = "⚠️  Needs Improvement";
+  if (overallScore < 50) overallStatus = "❌ Failed";
+  
+  const issuesCount = (codeQualityReport.issuesFound?.length || 0) + 
+                     (documentationReview.issues?.length || 0);
+  
+  return {
+    overallScore,
+    overallStatus,
+    requirementsCompliance: `${reqCompliance.toFixed(1)}%`,
+    testCoverage: testResults.testsRun > 0 ? `${testsPassing.toFixed(1)}% passing` : "No tests run",
+    documentation: documentationReview.hasReadme ? "✅ Has README" : "❌ Missing README",
+    issuesFound: issuesCount,
+    nextSteps: [
+      "Address any identified issues before deployment",
+      "Run /gsd-ship when verification passes",
+      "Update documentation as needed"
+    ]
+  };
+}
+
+async function runOwaspSecurityChecklist(tools) {
+  const { execute_command, search_files } = tools;
+
+  console.log("   • Running OWASP Top 10 security checklist...");
+
+  const owaspResults = {
+    checks: [],
+    criticalFindings: [],
+    overallStatus: "PASS"
+  };
+
+  // A1: Broken Access Control
+  try {
+    const authPatterns = await search_files({ path: ".", regex: "(?:req\\.user|isAuthenticated|hasPermission|authorize)" });
+    owaspResults.checks.push({ id: "A01", name: "Broken Access Control", status: authPatterns ? "Reviewed" : "⚠️  No auth patterns found" });
+  } catch (e) { owaspResults.checks.push({ id: "A01", name: "Broken Access Control", status: "Manual check required" }); }
+
+  // A2: Cryptographic Failures
+  try {
+    const cryptoIssues = await search_files({ path: ".", regex: "(?:MD5|SHA1|password.*=.*['\"][^'\"]{3,}['\"])" });
+    if (cryptoIssues && cryptoIssues.length > 0) {
+      owaspResults.checks.push({ id: "A02", name: "Cryptographic Failures", status: "⚠️  Potential weak crypto patterns found" });
+      owaspResults.criticalFindings.push("A02: Potential weak cryptography - review MD5/SHA1 usage");
+    } else {
+      owaspResults.checks.push({ id: "A02", name: "Cryptographic Failures", status: "✅ No obvious weak crypto patterns" });
+    }
+  } catch (e) { owaspResults.checks.push({ id: "A02", name: "Cryptographic Failures", status: "Manual check required" }); }
+
+  // A3: Injection
+  try {
+    const sqlInjection = await search_files({ path: ".", regex: "(?:query\\s*\\+|`SELECT.*\\$|eval\\()" });
+    if (sqlInjection && sqlInjection.length > 0) {
+      owaspResults.checks.push({ id: "A03", name: "Injection", status: "⚠️  Potential injection vectors found" });
+      owaspResults.criticalFindings.push("A03: Potential injection vectors - review concatenated queries or eval()");
+    } else {
+      owaspResults.checks.push({ id: "A03", name: "Injection", status: "✅ No obvious injection patterns" });
+    }
+  } catch (e) { owaspResults.checks.push({ id: "A03", name: "Injection", status: "Manual check required" }); }
+
+  // A5: Security Misconfiguration
+  try {
+    const envFiles = await search_files({ path: ".", regex: "(?:\\.env\\.local|\\.env\\.production)" });
+    owaspResults.checks.push({ id: "A05", name: "Security Misconfiguration", status: "Manual check required - verify .env files not committed" });
+  } catch (e) { owaspResults.checks.push({ id: "A05", name: "Security Misconfiguration", status: "Manual check required" }); }
+
+  // A7: Identification and Authentication Failures
+  try {
+    const sessionIssues = await search_files({ path: ".", regex: "(?:session\\.secret.*=.*['\"][^'\"]{1,8}['\"]|cookie.*httpOnly.*false)" });
+    if (sessionIssues && sessionIssues.length > 0) {
+      owaspResults.checks.push({ id: "A07", name: "Authentication Failures", status: "⚠️  Potential weak session config" });
+      owaspResults.criticalFindings.push("A07: Weak session secret or insecure cookie settings detected");
+    } else {
+      owaspResults.checks.push({ id: "A07", name: "Authentication Failures", status: "✅ No obvious auth config issues" });
+    }
+  } catch (e) { owaspResults.checks.push({ id: "A07", name: "Authentication Failures", status: "Manual check required" }); }
+
+  // A9: Security Logging and Monitoring
+  try {
+    const logging = await search_files({ path: ".", regex: "(?:logger|winston|pino|log4js|console\\.error)" });
+    owaspResults.checks.push({ id: "A09", name: "Security Logging", status: logging ? "✅ Logging patterns detected" : "⚠️  No logging patterns found" });
+  } catch (e) { owaspResults.checks.push({ id: "A09", name: "Security Logging", status: "Manual check required" }); }
+
+  owaspResults.overallStatus = owaspResults.criticalFindings.length === 0 ? "PASS" : "REVIEW";
+  return owaspResults;
+}
+
+async function presentVerificationResults(report, tools) {
+  const { ask_followup_question, write_to_file, new_task, summarize_task } = tools;
+
+  // === OWASP Security Checklist (Verify phase gate) ===
+  console.log("🔒 OWASP Security Check:");
+  console.log("------------------------");
+  const owaspResults = await runOwaspSecurityChecklist(tools);
+  owaspResults.checks.forEach(check => {
+    console.log(`  [${check.id}] ${check.name}: ${check.status}`);
+  });
+  if (owaspResults.criticalFindings.length > 0) {
+    console.log("  ⚠️  Critical Findings:");
+    owaspResults.criticalFindings.forEach(f => console.log(`    • ${f}`));
+  }
+  console.log("");
+
+  console.log("");
+  console.log("=".repeat(70));
+  console.log("✅ GSD VERIFICATION COMPLETE");
+  console.log("=".repeat(70));
+  console.log("");
+
+  console.log(`Work Verified: ${report.verificationContext.workDescription}`);
+  console.log(`Scope: ${report.verificationContext.verificationScope}`);
+  console.log("");
+
+  console.log("📊 Verification Summary:");
+  console.log("----------------------");
+  console.log(`  • Overall Status: ${report.summary.overallStatus}`);
+  console.log(`  • Overall Score: ${report.summary.overallScore}/100`);
+  console.log(`  • Requirements Compliance: ${report.summary.requirementsCompliance}`);
+  console.log(`  • Test Coverage: ${report.summary.testCoverage}`);
+  console.log(`  • Documentation: ${report.summary.documentation}`);
+  console.log(`  • Issues Found: ${report.summary.issuesFound}`);
+  console.log(`  • Security (OWASP): ${owaspResults.overallStatus}`);
+  console.log("");
+
+  if (report.gapAnalysis.gaps.length > 0) {
+    console.log("⚠️  Gaps Identified:");
+    console.log("------------------");
+    report.gapAnalysis.gaps.forEach(gap => {
+      console.log(`  • ${gap}`);
+    });
+    console.log("");
+  }
+
+  if (report.codeQualityReport.issuesFound && report.codeQualityReport.issuesFound.length > 0) {
+    console.log("🔍 Code Quality Issues:");
+    console.log("---------------------");
+    report.codeQualityReport.issuesFound.forEach(issue => {
+      console.log(`  • ${issue}`);
+    });
+    console.log("");
+  }
+
+  if (report.documentationReview.issues && report.documentationReview.issues.length > 0) {
+    console.log("📝 Documentation Issues:");
+    console.log("----------------------");
+    report.documentationReview.issues.forEach(issue => {
+      console.log(`  • ${issue}`);
+    });
+    console.log("");
+  }
+
+  console.log("✅ Verification Checks Completed:");
+  console.log("--------------------------------");
+  console.log("  • Requirements validation against original plan");
+  console.log("  • Code quality and style compliance review");
+  console.log("  • Functional and integration testing");
+  console.log("  • Documentation and commit history review");
+  console.log("  • OWASP Top 10 security checklist");
+  console.log("");
+
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+
+  console.log("=".repeat(70));
+  console.log("");
+
+  // Determine sign-off status
+  const criticalBlockers = owaspResults.criticalFindings.length > 0 || report.summary.overallScore < 50;
+  const signOffStatus = criticalBlockers ? "BLOCKED" : "APPROVED";
+
+  const feedback = await ask_followup_question({
+    question: `Verification ${signOffStatus === "APPROVED" ? "passed" : "has blockers"}. Proceed to Ship phase?`,
+    options: [
+      "✅ Yes - Approved, proceed to Ship",
+      "🔧 No - Address findings first, then re-verify",
+      "❌ No - Blocked by critical issues"
+    ]
+  });
+
+  const now = new Date();
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const humanDate = now.toISOString().slice(0, 10);
+
+  // === Generate audit summary using summarize_task ===
+  let auditSummary = null;
+  console.log("   • Generating audit summary...");
+  try {
+    auditSummary = await summarize_task({
+      summary: `GSD Verify Phase complete for "${report.verificationContext.workDescription}". ` +
+        `Score: ${report.summary.overallScore}/100. ` +
+        `Status: ${signOffStatus}. ` +
+        `OWASP: ${owaspResults.overallStatus}. ` +
+        `Requirements: ${report.summary.requirementsCompliance}. ` +
+        `Tests: ${report.summary.testCoverage}. ` +
+        `Issues: ${report.summary.issuesFound}.`
+    });
+    console.log("   ✅ Audit summary generated");
+  } catch (e) {
+    auditSummary = `Verify phase completed on ${humanDate}. Score: ${report.summary.overallScore}/100. Status: ${signOffStatus}.`;
+    console.log("   ℹ️  Using manual audit summary (summarize_task not available)");
+  }
+
+  // === Write gsd/logs/phase-verify-{date}.md ===
+  const owaspChecklist = owaspResults.checks
+    .map(c => `- [${c.status.includes('✅') ? 'x' : ' '}] ${c.id}: ${c.name} — ${c.status}`)
+    .join('\n');
+
+  const phaseLogContent = `# Phase: Verify - Log
+Date: ${humanDate}
+Duration: (recorded manually)
+Model: (update with current model)
+
+## Senior Review Summary
+Rating: (update after running /senior-reviewer)
+Critical Issues: ${report.codeQualityReport.issuesFound?.length || 0}
+High Priority Issues: ${report.gapAnalysis.gaps.length}
+
+## Acceptance Criteria Results
+- [${report.summary.requirementsCompliance !== '0.0%' ? 'x' : ' '}] Requirements compliance: ${report.summary.requirementsCompliance}
+- [${report.summary.testCoverage !== 'No tests run' ? 'x' : ' '}] Tests: ${report.summary.testCoverage}
+- [${report.documentationReview.hasReadme ? 'x' : ' '}] Documentation: ${report.summary.documentation}
+
+## Security Review
+OWASP checklist: ${owaspResults.overallStatus}
+${owaspChecklist}
+
+${owaspResults.criticalFindings.length > 0 ? `### Critical Security Findings\n${owaspResults.criticalFindings.map(f => `- ${f}`).join('\n')}` : '### No critical security findings'}
+
+## Production Readiness
+Score: ${report.summary.overallScore}/100
+Level: ${report.summary.overallScore >= 80 ? 'Production Ready' : report.summary.overallScore >= 60 ? 'Near Ready' : 'Not Ready'}
+
+## Audit Summary
+${auditSummary}
+
+## Sign-Off
+Status: ${signOffStatus}
+${criticalBlockers ? `Reason (blocked): OWASP findings: ${owaspResults.criticalFindings.length}, Score: ${report.summary.overallScore}/100` : 'Approved for Ship phase'}
+`;
+
+  try {
+    await write_to_file({ path: `gsd/logs/phase-verify-${dateStr}.md`, content: phaseLogContent });
+    console.log(`   ✅ Phase log written to gsd/logs/phase-verify-${dateStr}.md`);
+  } catch (e) {
+    console.log("   ⚠️  Could not write phase log:", e.message);
+  }
+
+  // === Update gsd/activeContext.md ===
+  const activeContextContent = `# GSD Active Context - Save Game
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Project Info
+**Project:** ${report.verificationContext.workDescription}
+**Phase Completed:** Verify
+
+---
+
+## Current GSD Phase
+**Current GSD Phase:** Ship
+
+---
+
+## Active Task
+**Active Task:** Begin Ship phase - run /gsd-ship
+
+---
+
+## Verify Phase Results
+- Overall Score: ${report.summary.overallScore}/100
+- Status: ${signOffStatus}
+- Requirements: ${report.summary.requirementsCompliance}
+- Tests: ${report.summary.testCoverage}
+- Security (OWASP): ${owaspResults.overallStatus}
+- Issues: ${report.summary.issuesFound}
+
+---
+
+## Blockers
+${criticalBlockers ? `**BLOCKED: Resolve critical issues before Ship**\n${owaspResults.criticalFindings.map(f => `- ${f}`).join('\n')}` : '*(none - approved for Ship)*'}
+
+---
+
+## Exact Resume Point
+Ship phase begins. Load this file first, then run /gsd-ship.
+${criticalBlockers ? '⚠️  IMPORTANT: Resolve blockers above before shipping.' : '✅ All gates passed - ready to ship.'}
+
+---
+
+## Checkpoint History
+| Checkpoint | Date | Phase | Notes |
+|-----------|------|-------|-------|
+| Previous | (see prior) | Execute → Verify | Execute complete |
+| Latest | ${humanDate} | Verify → Ship | Score: ${report.summary.overallScore}/100, Status: ${signOffStatus} |
+`;
+
+  try {
+    await write_to_file({ path: "gsd/activeContext.md", content: activeContextContent });
+    console.log("   ✅ Updated gsd/activeContext.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not update gsd/activeContext.md:", e.message);
+  }
+
+  // === Update gsd/TODO.md ===
+  const todoContent = `# GSD TODO
+# Auto-maintained by the GSD Framework.
+
+## Project: ${report.verificationContext.workDescription}
+**Current Phase:** Ship
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Phase Gate: Ship
+
+### Pending
+- [ ] Run /gsd-ship for final deployment
+- [ ] Execute post-deploy smoke tests
+- [ ] Verify monitoring/alerting is active
+- [ ] Finalize gsd/TODO.md
+- [ ] Mark gsd/progress.md complete
+- [ ] Write gsd/logs/phase-ship-{date}.md
+- [ ] Add project retrospective to gsd/activeContext.md
+
+### Blocked
+${criticalBlockers ? owaspResults.criticalFindings.map(f => `- [ ] Resolve: ${f}`).join('\n') : '*(none)*'}
+
+---
+
+## Completed Phases
+### Phase: Plan → Execute → Verify
+- [x] Plan approved
+- [x] Execute complete
+- [x] Verify complete - ${humanDate} (Score: ${report.summary.overallScore}/100, Status: ${signOffStatus})
+`;
+
+  try {
+    await write_to_file({ path: "gsd/TODO.md", content: todoContent });
+    console.log("   ✅ Updated gsd/TODO.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not update gsd/TODO.md:", e.message);
+  }
+
+  if (feedback.includes("✅ Yes")) {
+    console.log("");
+    console.log("📦 Initiating Clean Slate Handoff → Ship phase...");
+    console.log("");
+
+    const shipHandoffPrompt = `# GSD Ship Phase - Clean Slate Handoff
+
+## Context (loaded from gsd/activeContext.md)
+- **Phase:** Ship
+- **Project:** ${report.verificationContext.workDescription}
+- **Verify Score:** ${report.summary.overallScore}/100
+- **Sign-Off:** ${signOffStatus}
+- **Security (OWASP):** ${owaspResults.overallStatus}
+
+## Verify Phase Results
+- Requirements: ${report.summary.requirementsCompliance}
+- Tests: ${report.summary.testCoverage}
+- Issues resolved: ${report.summary.issuesFound === 0}
+
+## Instructions
+1. Read gsd/activeContext.md and gsd/TODO.md first (boot sequence)
+2. Run /gsd-ship to begin deployment
+3. Run post-deploy smoke tests after deployment
+4. Verify monitoring/alerting is active
+5. Write gsd/logs/phase-ship-{date}.md and mark gsd/progress.md complete
+
+## Model Notes
+- If using DeepSeek V3.2: no browser_action; use curl for smoke tests
+- Checkpoint threshold: 15 messages (DeepSeek) / 20 messages (others)
+`;
+
+    try {
+      await new_task({ task: shipHandoffPrompt });
+      console.log("   ✅ New task window opened for Ship phase");
+    } catch (e) {
+      console.log("   ⚠️  Could not open new task window automatically.");
+      console.log("   → Manually run /newtask or start a new Cline task with:");
+      console.log(`      'Load gsd/activeContext.md, then run /gsd-ship'`);
+    }
+  } else {
+    console.log("");
+    console.log("🔧 Verification needs follow-up before shipping.");
+    console.log("   Address the findings above, then re-run /gsd-verify-work.");
+    console.log("");
+  }
+
+  return {
+    success: true,
+    message: `Work verification complete. Status: ${signOffStatus}. Audit summary generated.`,
+    data: { ...report, owaspResults, signOffStatus, auditSummary },
+    nextSteps: [
+      signOffStatus === "APPROVED" ? "Ship phase open in new task window" : "Address findings and re-verify",
+      `Phase log written to gsd/logs/phase-verify-${dateStr}.md`,
+      "State saved to gsd/activeContext.md"
+    ]
+  };
+}

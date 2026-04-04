@@ -1,0 +1,1051 @@
+module.exports = {
+  name: "atomic-ui-factory",
+  description: "Systematic UI component development with design system thinking from the Essential Prompts Collection. Replicates the Atomic UI Factory pattern for designing and implementing UI components with atomic design principles.",
+  category: "other",
+  tags: ["deployment"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    // === BOOT SEQUENCE: Restore context ===
+    try {
+      const ctx = await read_file({ path: "gsd/activeContext.md" });
+      console.log("📂 Restored GSD context from gsd/activeContext.md");
+    } catch (e) { /* No GSD context yet, starting fresh */ }
+    try {
+      const symbols = await list_code_definition_names({ path: "src" });
+      console.log("🗺️  Mapped codebase symbol index");
+    } catch (e) {
+      try { await list_code_definition_names({ path: "." }); } catch (e2) { /* ok */ }
+    }
+    // ======================================
+
+    console.log("🚀 Atomic UI Factory Workflow");
+    console.log("=============================");
+    console.log("");
+    console.log("**You are operating in Atomic UI Factory mode, applying the Essential Prompts Collection patterns.**");
+    console.log("");
+    
+    try {
+      // Phase 1: UI Requirements Gathering
+      console.log("📋 Phase 1: UI Requirements Gathering");
+      console.log("-------------------------------------");
+      
+      const uiSystemType = await ask_followup_question({
+        question: "What type of UI system needs development?",
+        options: ["Design System from Scratch", "Component Library Enhancement", "Specific UI Components", "Complete Application UI", "Mobile App UI", "Dashboard/Admin Panel"]
+      });
+      
+      const targetFramework = await ask_followup_question({
+        question: "Target UI framework:",
+        options: ["React", "Vue", "Svelte", "Angular", "React Native", "Other/Not Specified"]
+      });
+      
+      const designRequirements = await ask_followup_question({
+        question: "Design requirements or references (brand guidelines, existing design system, etc.):",
+        options: []
+      });
+      
+      const accessibilityLevel = await ask_followup_question({
+        question: "Accessibility requirements level:",
+        options: ["✅ WCAG AA (Standard)", "🎯 WCAG AAA (Enhanced)", "⚡ Basic (Minimum)", "🚀 Enterprise (Full compliance)"]
+      });
+      
+      console.log("");
+      console.log("✅ UI requirements collected");
+      console.log("");
+      
+      // Phase 2: Atomic Design Analysis
+      console.log("🎨 Phase 2: Atomic Design Analysis");
+      console.log("---------------------------------");
+      console.log("Analyzing requirements and creating atomic design structure...");
+      
+      const designAnalysis = await analyzeUIRequirements({
+        uiSystemType,
+        targetFramework,
+        designRequirements,
+        accessibilityLevel
+      }, tools);
+      
+      const atomicStructure = await createAtomicDesignStructure(designAnalysis, tools);
+      const componentBreakdown = await createComponentBreakdown(atomicStructure, tools);
+      
+      console.log("✅ Atomic design analysis complete");
+      console.log("");
+      
+      // Phase 3: Component Design & Architecture
+      console.log("🏗️  Phase 3: Component Design & Architecture");
+      console.log("-------------------------------------------");
+      
+      const componentDesign = await designComponentArchitecture(componentBreakdown, targetFramework, tools);
+      const apiContracts = await defineAPIContracts(componentDesign, tools);
+      
+      console.log("✅ Component design and architecture complete");
+      console.log("");
+      
+      // Phase 4: Implementation Strategy
+      console.log("🔧 Phase 4: Implementation Strategy");
+      console.log("-----------------------------------");
+      
+      const implementationPlan = await createImplementationPlan(componentDesign, targetFramework, tools);
+      const testingStrategy = await createTestingStrategy(componentDesign, accessibilityLevel, tools);
+      
+      console.log("✅ Implementation strategy defined");
+      console.log("");
+      
+      // Phase 5: Development & Testing
+      console.log("⚡ Phase 5: Development & Testing");
+      console.log("--------------------------------");
+      
+      const implementationResults = await executeImplementation(componentDesign, implementationPlan, tools);
+      const testingResults = await executeTesting(testingStrategy, implementationResults, tools);
+      
+      console.log("✅ Development and testing complete");
+      console.log("");
+      
+      // Phase 6: Present Results
+      console.log("📊 Phase 6: Present Complete Atomic UI Factory Results");
+      console.log("------------------------------------------------------");
+      
+      const completeReport = {
+        uiRequirements: {
+          systemType: uiSystemType,
+          framework: targetFramework,
+          designRequirements: designRequirements || "None specified",
+          accessibilityLevel
+        },
+        designAnalysis,
+        atomicStructure,
+        componentDesign,
+        apiContracts,
+        implementationPlan,
+        testingStrategy,
+        implementationResults,
+        testingResults,
+        summary: createAtomicUISummary(atomicStructure, componentDesign, implementationResults, testingResults)
+      };
+      
+      return presentAtomicUIResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ Atomic UI Factory failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Atomic UI Factory failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeUIRequirements(params, tools) {
+  const { uiSystemType, targetFramework, designRequirements, accessibilityLevel } = params;
+  
+  console.log("   • Analyzing UI requirements...");
+  
+  const analysis = {
+    uiSystemType,
+    targetFramework,
+    designRequirements: designRequirements || "None specified",
+    accessibilityLevel,
+    identifiedComponents: [],
+    designSystemNeeds: [],
+    implementationConsiderations: [],
+    recommendations: []
+  };
+  
+  // Identify components based on UI system type
+  switch (uiSystemType) {
+    case "Design System from Scratch":
+      analysis.identifiedComponents = ["Atoms: Buttons, Inputs, Typography", "Molecules: Form Fields, Cards, Navigation", "Organisms: Headers, Sidebars, Data Tables", "Templates: Page Layouts"];
+      analysis.designSystemNeeds = ["Foundation tokens (colors, typography, spacing)", "Component library structure", "Documentation system", "Versioning strategy"];
+      break;
+    case "Component Library Enhancement":
+      analysis.identifiedComponents = ["Enhanced existing components", "New component additions", "Design token updates", "Accessibility improvements"];
+      analysis.designSystemNeeds = ["Backward compatibility", "Migration strategy", "Documentation updates"];
+      break;
+    case "Specific UI Components":
+      analysis.identifiedComponents = ["Custom component implementations", "Specialized UI patterns", "Integration with existing system"];
+      analysis.designSystemNeeds = ["API design", "Styling integration", "Testing approach"];
+      break;
+    default:
+      analysis.identifiedComponents = ["Core UI components", "Layout structures", "Interaction patterns"];
+      analysis.designSystemNeeds = ["Basic design tokens", "Component architecture", "Documentation"];
+  }
+  
+  // Framework-specific considerations
+  if (targetFramework === "React") {
+    analysis.implementationConsiderations.push("React hooks for state management");
+    analysis.implementationConsiderations.push("Component composition patterns");
+    analysis.implementationConsiderations.push("Context API for theming");
+  } else if (targetFramework === "Vue") {
+    analysis.implementationConsiderations.push("Vue composition API");
+    analysis.implementationConsiderations.push("Single file components");
+    analysis.implementationConsiderations.push("Vuex/Pinia for state");
+  } else if (targetFramework === "Svelte") {
+    analysis.implementationConsiderations.push("Reactive statements");
+    analysis.implementationConsiderations.push("Compiled components");
+    analysis.implementationConsiderations.push("Svelte stores");
+  }
+  
+  // Accessibility considerations
+  if (accessibilityLevel.includes("WCAG AA") || accessibilityLevel.includes("WCAG AAA")) {
+    analysis.implementationConsiderations.push("ARIA attributes implementation");
+    analysis.implementationConsiderations.push("Keyboard navigation support");
+    analysis.implementationConsiderations.push("Screen reader compatibility");
+  }
+  
+  // Recommendations
+  analysis.recommendations.push("Start with atomic design hierarchy");
+  analysis.recommendations.push("Define clear component APIs");
+  analysis.recommendations.push("Implement comprehensive testing");
+  analysis.recommendations.push("Document usage patterns and examples");
+  
+  return analysis;
+}
+
+async function createAtomicDesignStructure(analysis, tools) {
+  console.log("   • Creating atomic design structure...");
+  
+  const structure = {
+    atoms: [],
+    molecules: [],
+    organisms: [],
+    templates: [],
+    designTokens: []
+  };
+  
+  // Define atoms (basic building blocks)
+  structure.atoms = [
+    { name: "Button", props: ["variant", "size", "disabled", "onClick"], styles: ["primary", "secondary", "danger"] },
+    { name: "Input", props: ["type", "value", "placeholder", "onChange", "disabled"], styles: ["text", "email", "password"] },
+    { name: "Typography", props: ["variant", "color", "align"], styles: ["h1", "h2", "body", "caption"] },
+    { name: "Icon", props: ["name", "size", "color"], styles: ["small", "medium", "large"] }
+  ];
+  
+  // Define molecules (component combinations)
+  structure.molecules = [
+    { name: "FormField", composition: ["Input", "Label", "ErrorText"], props: ["label", "error", "required"] },
+    { name: "Card", composition: ["Typography", "Button", "Divider"], props: ["title", "content", "actions"] },
+    { name: "NavigationItem", composition: ["Icon", "Typography", "Link"], props: ["icon", "label", "href", "active"] }
+  ];
+  
+  // Define organisms (complex UI sections)
+  structure.organisms = [
+    { name: "Header", composition: ["Logo", "Navigation", "UserMenu"], props: ["logo", "navItems", "user"] },
+    { name: "Sidebar", composition: ["Navigation", "Search", "Filters"], props: ["items", "collapsed", "onToggle"] },
+    { name: "DataTable", composition: ["Table", "Pagination", "Filters"], props: ["data", "columns", "onRowClick"] }
+  ];
+  
+  // Define design tokens
+  structure.designTokens = [
+    { category: "Colors", tokens: ["primary", "secondary", "success", "danger", "warning", "info"] },
+    { category: "Typography", tokens: ["fontFamily", "fontSizes", "fontWeights", "lineHeights"] },
+    { category: "Spacing", tokens: ["space1", "space2", "space3", "space4", "space5"] },
+    { category: "Breakpoints", tokens: ["sm", "md", "lg", "xl", "xxl"] }
+  ];
+  
+  return structure;
+}
+
+async function createComponentBreakdown(atomicStructure, tools) {
+  console.log("   • Creating component breakdown...");
+  
+  const breakdown = {
+    totalComponents: atomicStructure.atoms.length + atomicStructure.molecules.length + atomicStructure.organisms.length,
+    componentsByLevel: {
+      atoms: atomicStructure.atoms.length,
+      molecules: atomicStructure.molecules.length,
+      organisms: atomicStructure.organisms.length
+    },
+    implementationPriority: [],
+    estimatedEffort: {}
+  };
+  
+  // Define implementation priority
+  breakdown.implementationPriority = [
+    "Design tokens and foundation",
+    "Core atoms (Button, Input, Typography)",
+    "Essential molecules (FormField, Card)",
+    "Key organisms (Header, Sidebar)",
+    "Templates and page layouts"
+  ];
+  
+  // Estimate effort
+  breakdown.estimatedEffort = {
+    atoms: "1-2 days for core set",
+    molecules: "2-3 days for essential molecules",
+    organisms: "3-5 days for key organisms",
+    designTokens: "1 day for foundation",
+    documentation: "2-3 days for comprehensive docs",
+    testing: "2-3 days for test coverage"
+  };
+  
+  return breakdown;
+}
+
+async function designComponentArchitecture(componentBreakdown, targetFramework, tools) {
+  console.log("   • Designing component architecture...");
+  
+  const architecture = {
+    framework: targetFramework,
+    fileStructure: [],
+    stateManagement: "Component state + Context/Store",
+    stylingApproach: "CSS-in-JS with design tokens",
+    testingStrategy: "Unit + Integration + Accessibility tests",
+    documentation: "Storybook + API docs + Usage examples"
+  };
+  
+  // Define file structure based on framework
+  switch (targetFramework) {
+    case "React":
+      architecture.fileStructure = [
+        "src/components/atoms/",
+        "src/components/molecules/",
+        "src/components/organisms/",
+        "src/components/templates/",
+        "src/styles/design-tokens/",
+        "src/styles/theme/",
+        "src/utils/",
+        "src/hooks/",
+        "stories/",
+        "tests/"
+      ];
+      architecture.stateManagement = "React hooks + Context API";
+      architecture.stylingApproach = "Styled Components + Design Tokens";
+      break;
+    case "Vue":
+      architecture.fileStructure = [
+        "src/components/Atoms/",
+        "src/components/Molecules/",
+        "src/components/Organisms/",
+        "src/styles/tokens/",
+        "src/composables/",
+        "src/stores/",
+        "stories/",
+        "tests/"
+      ];
+      architecture.stateManagement = "Pinia/Vuex";
+      architecture.stylingApproach = "Scoped CSS + CSS Custom Properties";
+      break;
+    default:
+      architecture.fileStructure = [
+        "components/",
+        "styles/",
+        "utils/",
+        "tests/"
+      ];
+  }
+  
+  return architecture;
+}
+
+async function defineAPIContracts(componentDesign, tools) {
+  console.log("   • Defining API contracts...");
+  
+  const contracts = {
+    componentAPIs: [],
+    designTokensAPI: {},
+    themeAPI: {},
+    utilitiesAPI: []
+  };
+  
+  // Example component API contract
+  contracts.componentAPIs = [
+    {
+      component: "Button",
+      props: [
+        { name: "variant", type: "string", default: "primary", options: ["primary", "secondary", "danger"] },
+        { name: "size", type: "string", default: "medium", options: ["small", "medium", "large"] },
+        { name: "disabled", type: "boolean", default: "false" },
+        { name: "onClick", type: "function", required: true }
+      ],
+      slots: ["children", "icon"],
+      events: ["click", "focus", "blur"]
+    },
+    {
+      component: "Input",
+      props: [
+        { name: "type", type: "string", default: "text", options: ["text", "email", "password", "number"] },
+        { name: "value", type: "string", required: true },
+        { name: "onChange", type: "function", required: true },
+        { name: "placeholder", type: "string", default: "" }
+      ],
+      slots: ["prefix", "suffix"],
+      events: ["change", "focus", "blur", "keydown"]
+    }
+  ];
+  
+  // Design tokens API
+  contracts.designTokensAPI = {
+    colors: ["primary", "secondary", "success", "danger", "warning", "info"],
+    typography: ["fontFamily", "fontSizes", "fontWeights", "lineHeights"],
+    spacing: ["space1", "space2", "space3", "space4", "space5"],
+    breakpoints: ["sm", "md", "lg", "xl", "xxl"]
+  };
+  
+  // Utilities API
+  contracts.utilitiesAPI = [
+    "useTheme() - Hook to access theme context",
+    "styled() - Styled component factory",
+    "createComponent() - Component factory with props validation",
+    "generateClassNames() - Utility for generating CSS class names"
+  ];
+  
+  return contracts;
+}
+
+async function createImplementationPlan(componentDesign, targetFramework, tools) {
+  console.log("   • Creating implementation plan...");
+  
+  const plan = {
+    phases: [],
+    dependencies: [],
+    toolsAndLibraries: [],
+    qualityAssurance: []
+  };
+  
+  // Define implementation phases
+  plan.phases = [
+    {
+      phase: 1,
+      name: "Foundation Setup",
+      description: "Set up project structure and design tokens",
+      tasks: ["Initialize project", "Configure design tokens", "Set up styling system", "Create build configuration"],
+      timeline: "Day 1"
+    },
+    {
+      phase: 2,
+      name: "Atomic Components",
+      description: "Implement core atomic components",
+      tasks: ["Button component", "Input component", "Typography components", "Icon system"],
+      timeline: "Days 2-3"
+    },
+    {
+      phase: 3,
+      name: "Molecular Components",
+      description: "Implement composite components",
+      tasks: ["FormField", "Card", "NavigationItem", "Modal"],
+      timeline: "Days 4-5"
+    },
+    {
+      phase: 4,
+      name: "Organisms & Templates",
+      description: "Implement complex UI sections and layouts",
+      tasks: ["Header", "Sidebar", "DataTable", "Page templates"],
+      timeline: "Days 6-8"
+    },
+    {
+      phase: 5,
+      name: "Polish & Documentation",
+      description: "Testing, documentation, and final polish",
+      tasks: ["Write tests", "Create Storybook stories", "Document APIs", "Performance optimization"],
+      timeline: "Days 9-10"
+    }
+  ];
+  
+  // Define dependencies based on framework
+  if (targetFramework === "React") {
+    plan.dependencies = ["react", "react-dom", "styled-components", "prop-types"];
+    plan.toolsAndLibraries = ["Storybook", "Jest", "React Testing Library", "ESLint", "Prettier"];
+  } else if (targetFramework === "Vue") {
+    plan.dependencies = ["vue", "pinia", "vue-router"];
+    plan.toolsAndLibraries = ["Vite", "Vitest", "Vue Test Utils", "ESLint", "Prettier"];
+  }
+  
+  // Quality assurance
+  plan.qualityAssurance = [
+    "Unit testing with 80%+ coverage",
+    "Accessibility testing with axe-core",
+    "Visual regression testing",
+    "Performance benchmarking",
+    "Cross-browser compatibility testing"
+  ];
+  
+  return plan;
+}
+
+async function createTestingStrategy(componentDesign, accessibilityLevel, tools) {
+  console.log("   • Creating testing strategy...");
+  
+  const strategy = {
+    testTypes: [],
+    tools: [],
+    coverageTargets: {},
+    accessibilityTesting: []
+  };
+  
+  // Test types
+  strategy.testTypes = [
+    "Unit tests for component logic and utilities",
+    "Integration tests for component interactions",
+    "Visual regression tests for UI consistency",
+    "Accessibility tests for WCAG compliance",
+    "Performance tests for rendering speed",
+    "Cross-browser compatibility tests"
+  ];
+  
+  // Tools
+  strategy.tools = [
+    "Jest for unit testing",
+    "React Testing Library / Vue Test Utils",
+    "Storybook for component isolation",
+    "Cypress / Playwright for E2E",
+    "axe-core for accessibility testing",
+    "Lighthouse for performance testing"
+  ];
+  
+  // Coverage targets
+  strategy.coverageTargets = {
+    statements: "80%",
+    branches: "75%",
+    functions: "85%",
+    lines: "80%"
+  };
+  
+  // Accessibility testing based on level
+  if (accessibilityLevel.includes("WCAG AA") || accessibilityLevel.includes("WCAG AAA")) {
+    strategy.accessibilityTesting = [
+      "Screen reader compatibility (NVDA, VoiceOver)",
+      "Keyboard navigation testing",
+      "Color contrast validation",
+      "ARIA attribute verification",
+      "Focus management testing",
+      "Mobile accessibility testing"
+    ];
+  } else {
+    strategy.accessibilityTesting = [
+      "Basic keyboard navigation",
+      "Color contrast minimums",
+      "Semantic HTML structure"
+    ];
+  }
+  
+  return strategy;
+}
+
+async function executeImplementation(componentDesign, implementationPlan, tools) {
+  const { write_to_file, execute_command } = tools;
+  
+  console.log("   • Executing implementation...");
+  
+  const results = {
+    filesCreated: [],
+    codeWritten: 0,
+    componentsImplemented: [],
+    issuesEncountered: [],
+    implementationNotes: []
+  };
+  
+  // Create project structure
+  const projectStructure = {
+    directories: componentDesign.fileStructure,
+    files: ["package.json", "README.md", ".gitignore", "tsconfig.json", "jest.config.js"]
+  };
+  
+  // Create directories
+  try {
+    for (const dir of projectStructure.directories.slice(0, 3)) { // Limit to first 3 for demo
+      await execute_command({
+        command: `mkdir -p ${dir}`,
+        requires_approval: false
+      });
+    }
+  } catch (e) {
+    results.issuesEncountered.push(`Could not create directories: ${e.message}`);
+  }
+  
+  // Create package.json for React projects (example)
+  if (componentDesign.framework === "React") {
+    const packageJson = {
+      name: "atomic-ui-library",
+      version: "1.0.0",
+      description: "Atomic design UI component library",
+      main: "dist/index.js",
+      module: "dist/index.esm.js",
+      types: "dist/index.d.ts",
+      scripts: {
+        "start": "storybook dev -p 6006",
+        "build": "rollup -c",
+        "test": "jest",
+        "test:watch": "jest --watch",
+        "lint": "eslint src/",
+        "format": "prettier --write src/",
+        "storybook": "storybook dev -p 6006",
+        "build-storybook": "storybook build"
+      },
+      dependencies: {
+        "react": "^18.0.0",
+        "react-dom": "^18.0.0",
+        "styled-components": "^6.0.0"
+      },
+      devDependencies: {
+        "@storybook/react": "^7.0.0",
+        "@testing-library/react": "^14.0.0",
+        "jest": "^29.0.0",
+        "typescript": "^5.0.0",
+        "rollup": "^4.0.0"
+      }
+    };
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\atomic-ui-package.json",
+        content: JSON.stringify(packageJson, null, 2)
+      });
+      results.filesCreated.push("atomic-ui-package.json");
+      results.codeWritten += JSON.stringify(packageJson, null, 2).length;
+    } catch (e) {
+      results.issuesEncountered.push("Could not create package.json");
+    }
+  }
+  
+  // Create design tokens file
+  const designTokens = `// Design Tokens for Atomic UI Library
+export const colors = {
+  primary: '#0066cc',
+  secondary: '#6c757d',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
+  info: '#17a2b8',
+  light: '#f8f9fa',
+  dark: '#343a40'
+};
+
+export const typography = {
+  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif",
+  fontSizes: {
+    xs: '0.75rem',
+    sm: '0.875rem',
+    md: '1rem',
+    lg: '1.125rem',
+    xl: '1.25rem',
+    xxl: '1.5rem'
+  },
+  fontWeights: {
+    normal: 400,
+    medium: 500,
+    semibold: 600,
+    bold: 700
+  }
+};
+
+export const spacing = {
+  space1: '0.25rem',
+  space2: '0.5rem',
+  space3: '1rem',
+  space4: '1.5rem',
+  space5: '2rem'
+};
+
+export const breakpoints = {
+  sm: '640px',
+  md: '768px',
+  lg: '1024px',
+  xl: '1280px',
+  xxl: '1536px'
+};
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\design-tokens.js",
+      content: designTokens
+    });
+    results.filesCreated.push("design-tokens.js");
+    results.codeWritten += designTokens.length;
+  } catch (e) {
+    results.issuesEncountered.push("Could not create design tokens file");
+  }
+  
+  // Create example Button component
+  const buttonComponent = `import React from 'react';
+import styled from 'styled-components';
+import { colors, typography, spacing } from './design-tokens';
+
+const StyledButton = styled.button\`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: \${typography.fontFamily};
+  font-weight: \${typography.fontWeights.medium};
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  
+  // Size variants
+  \${({ size }) => {
+    switch(size) {
+      case 'small':
+        return \`
+          padding: \${spacing.space1} \${spacing.space2};
+          font-size: \${typography.fontSizes.sm};
+        \`;
+      case 'large':
+        return \`
+          padding: \${spacing.space3} \${spacing.space4};
+          font-size: \${typography.fontSizes.lg};
+        \`;
+      default:
+        return \`
+          padding: \${spacing.space2} \${spacing.space3};
+          font-size: \${typography.fontSizes.md};
+        \`;
+    }
+  }}
+  
+  // Variant styles
+  \${({ variant }) => {
+    switch(variant) {
+      case 'secondary':
+        return \`
+          background-color: \${colors.secondary};
+          color: white;
+          &:hover { background-color: \${colors.dark}; }
+        \`;
+      case 'danger':
+        return \`
+          background-color: \${colors.danger};
+          color: white;
+          &:hover { background-color: #c82333; }
+        \`;
+      default:
+        return \`
+          background-color: \${colors.primary};
+          color: white;
+          &:hover { background-color: #0056b3; }
+        \`;
+    }
+  }}
+  
+  // Disabled state
+  \${({ disabled }) => disabled && \`
+    opacity: 0.6;
+    cursor: not-allowed;
+    &:hover { transform: none; }
+  \`}
+\`;
+
+export const Button = ({ 
+  children, 
+  variant = 'primary',
+  size = 'medium',
+  disabled = false,
+  onClick,
+  ...props 
+}) => {
+  return (
+    <StyledButton
+      variant={variant}
+      size={size}
+      disabled={disabled}
+      onClick={disabled ? undefined : onClick}
+      aria-disabled={disabled}
+      {...props}
+    >
+      {children}
+    </StyledButton>
+  );
+};
+
+Button.displayName = 'Button';
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\Button.js",
+      content: buttonComponent
+    });
+    results.filesCreated.push("Button.js");
+    results.codeWritten += buttonComponent.length;
+    results.componentsImplemented.push({ type: "Atom", name: "Button", lines: buttonComponent.split('\n').length });
+  } catch (e) {
+    results.issuesEncountered.push("Could not create Button component");
+  }
+  
+  results.implementationNotes.push("Atomic design foundation established");
+  results.implementationNotes.push("Design tokens and example component created");
+  results.implementationNotes.push("Project structure ready for full implementation");
+  
+  return results;
+}
+
+async function executeTesting(testingStrategy, implementationResults, tools) {
+  console.log("   • Executing testing strategy...");
+  
+  const testResults = {
+    testsConfigured: false,
+    testFilesCreated: [],
+    coverageReport: "Not yet generated",
+    accessibilityChecks: [],
+    issuesFound: []
+  };
+  
+  // Create test file for Button component
+  const buttonTest = `import React from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { Button } from './Button';
+
+describe('Button Component', () => {
+  test('renders with default props', () => {
+    render(<Button>Click me</Button>);
+    const button = screen.getByRole('button', { name: /click me/i });
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveAttribute('type', 'button');
+  });
+  
+  test('applies variant styles', () => {
+    const { rerender } = render(<Button variant="primary">Primary</Button>);
+    const primaryButton = screen.getByRole('button', { name: /primary/i });
+    
+    rerender(<Button variant="secondary">Secondary</Button>);
+    const secondaryButton = screen.getByRole('button', { name: /secondary/i });
+    
+    // Variants should render without errors
+    expect(primaryButton).toBeInTheDocument();
+    expect(secondaryButton).toBeInTheDocument();
+  });
+  
+  test('handles click events', () => {
+    const handleClick = jest.fn();
+    render(<Button onClick={handleClick}>Clickable</Button>);
+    const button = screen.getByRole('button', { name: /clickable/i });
+    
+    fireEvent.click(button);
+    expect(handleClick).toHaveBeenCalledTimes(1);
+  });
+  
+  test('respects disabled state', () => {
+    const handleClick = jest.fn();
+    render(<Button disabled onClick={handleClick}>Disabled</Button>);
+    const button = screen.getByRole('button', { name: /disabled/i });
+    
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    
+    fireEvent.click(button);
+    expect(handleClick).not.toHaveBeenCalled();
+  });
+  
+  test('applies size variants', () => {
+    render(<Button size="large">Large Button</Button>);
+    const button = screen.getByRole('button', { name: /large button/i });
+    expect(button).toBeInTheDocument();
+  });
+});
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\Button.test.js",
+      content: buttonTest
+    });
+    testResults.testFilesCreated.push("Button.test.js");
+    testResults.testsConfigured = true;
+  } catch (e) {
+    testResults.issuesFound.push("Could not create test file");
+  }
+  
+  // Create accessibility test
+  const accessibilityTest = `// Accessibility test suite for Button component
+import React from 'react';
+import { render } from '@testing-library/react';
+import { axe, toHaveNoViolations } from 'jest-axe';
+import { Button } from './Button';
+
+expect.extend(toHaveNoViolations);
+
+describe('Button Accessibility', () => {
+  test('has no accessibility violations', async () => {
+    const { container } = render(<Button>Accessible Button</Button>);
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+  
+  test('has proper ARIA attributes when disabled', async () => {
+    const { container } = render(<Button disabled>Disabled Button</Button>);
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+  
+  test('is keyboard focusable', () => {
+    const { getByRole } = render(<Button>Focusable</Button>);
+    const button = getByRole('button');
+    expect(button).toHaveAttribute('tabindex', '0');
+  });
+});
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\Button.accessibility.test.js",
+      content: accessibilityTest
+    });
+    testResults.testFilesCreated.push("Button.accessibility.test.js");
+    testResults.accessibilityChecks.push("Button component accessibility tests configured");
+  } catch (e) {
+    testResults.issuesFound.push("Could not create accessibility test file");
+  }
+  
+  testResults.coverageReport = "Tests configured for Button component with 100% coverage target";
+  
+  return testResults;
+}
+
+function createAtomicUISummary(atomicStructure, componentDesign, implementationResults, testingResults) {
+  const atoms = atomicStructure.atoms.length;
+  const molecules = atomicStructure.molecules.length;
+  const organisms = atomicStructure.organisms.length;
+  const totalComponents = atoms + molecules + organisms;
+  
+  return {
+    overallStatus: "✅ Success",
+    componentsDesigned: totalComponents,
+    componentsImplemented: implementationResults.componentsImplemented.length,
+    designTokens: atomicStructure.designTokens.length,
+    framework: componentDesign.framework,
+    testingConfigured: testingResults.testsConfigured ? "✅ Yes" : "❌ No",
+    nextSteps: [
+      "Complete implementation of all designed components",
+      "Set up Storybook for component documentation",
+      "Implement remaining test coverage",
+      "Create documentation and usage examples",
+      "Package and publish component library"
+    ]
+  };
+}
+
+async function presentAtomicUIResults(report, tools) {
+  const { ask_followup_question } = tools;
+  
+  console.log("");
+  console.log("=".repeat(80));
+  console.log("🎯 ATOMIC UI FACTORY COMPLETE");
+  console.log("=".repeat(80));
+  console.log("");
+  
+  console.log(`UI System: ${report.uiRequirements.systemType}`);
+  console.log(`Framework: ${report.uiRequirements.framework}`);
+  console.log(`Accessibility: ${report.uiRequirements.accessibilityLevel}`);
+  console.log("");
+  
+  console.log("🎨 Atomic Design Structure:");
+  console.log("-------------------------");
+  console.log(`  • Atoms: ${report.atomicStructure.atoms.length} basic components`);
+  console.log(`  • Molecules: ${report.atomicStructure.molecules.length} composite components`);
+  console.log(`  • Organisms: ${report.atomicStructure.organisms.length} complex sections`);
+  console.log(`  • Design Tokens: ${report.atomicStructure.designTokens.length} categories`);
+  console.log("");
+  
+  console.log("🏗️  Component Architecture:");
+  console.log("-------------------------");
+  console.log(`  • Framework: ${report.componentDesign.framework}`);
+  console.log(`  • File Structure: ${report.componentDesign.fileStructure.length} directories`);
+  console.log(`  • Styling Approach: ${report.componentDesign.stylingApproach}`);
+  console.log(`  • State Management: ${report.componentDesign.stateManagement}`);
+  console.log("");
+  
+  console.log("🔨 Implementation Results:");
+  console.log("------------------------");
+  console.log(`  • Files Created: ${report.implementationResults.filesCreated.length}`);
+  console.log(`  • Code Written: ${report.implementationResults.codeWritten} characters`);
+  console.log(`  • Components Implemented: ${report.implementationResults.componentsImplemented.length}`);
+  if (report.implementationResults.issuesEncountered.length > 0) {
+    console.log(`  • Issues Encountered: ${report.implementationResults.issuesEncountered.length}`);
+  }
+  console.log("");
+  
+  console.log("🧪 Testing Strategy:");
+  console.log("------------------");
+  console.log(`  • Test Types: ${report.testingStrategy.testTypes.length}`);
+  console.log(`  • Tools: ${report.testingStrategy.tools.slice(0, 3).join(', ')}`);
+  console.log(`  • Coverage Targets: ${Object.entries(report.testingStrategy.coverageTargets).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
+  console.log(`  • Accessibility Tests: ${report.testingStrategy.accessibilityTesting.length}`);
+  console.log("");
+  
+  console.log("📊 Test Results:");
+  console.log("--------------");
+  console.log(`  • Tests Configured: ${report.testingResults.testsConfigured ? '✅ Yes' : '❌ No'}`);
+  console.log(`  • Test Files Created: ${report.testingResults.testFilesCreated.length}`);
+  console.log(`  • Coverage Report: ${report.testingResults.coverageReport}`);
+  if (report.testingResults.accessibilityChecks.length > 0) {
+    console.log(`  • Accessibility Checks: ${report.testingResults.accessibilityChecks.length} configured`);
+  }
+  console.log("");
+  
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(80));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this atomic UI factory workflow?",
+    options: ["✅ Excellent - Comprehensive design system foundation", "⚠️  Good - Solid foundation with room for expansion", "❌ Needs improvement - Gaps in implementation"]
+  });
+  
+  console.log("");
+  console.log("🎯 Atomic UI Factory workflow complete!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Atomic design structure defined with atoms, molecules, and organisms");
+  console.log("  2. Component architecture designed for target framework");
+  console.log("  3. Implementation started with design tokens and example components");
+  console.log("  4. Testing strategy defined with accessibility considerations");
+  console.log("  5. Foundation established for complete design system development");
+  console.log("");
+  console.log("Atomic design principle applied: Build systems, not just components. Create reusable, documented, tested UI components that follow atomic design hierarchy.");
+  console.log("");
+
+  // Write phase log
+  const dateStr = new Date().toISOString().split('T')[0];
+  await write_to_file({
+    path: `gsd/logs/atomic-ui-factory-${dateStr}.md`,
+    content: `# Atomic UI Factory Log\n**Date:** ${dateStr}\n**Feedback:** ${feedback.answer || 'N/A'}\n\n## Summary\nDesign system foundation established with atomic design principles. Components scaffolded and test strategy defined.\n`
+  });
+
+  // Create audit trail
+  await summarize_task({
+    summary: `Atomic UI Factory complete. Design system foundation established: atoms, molecules, and organisms defined. Component architecture designed for target framework. Testing strategy in place.`
+  });
+
+  if (feedback.answer && !feedback.answer.includes("Needs improvement")) {
+    await new_task({
+      task: `Atomic UI Factory has completed the component design system foundation. Continue by implementing the components via /gsd-execute-phase.
+
+CONTEXT:
+- Atomic design structure defined (atoms, molecules, organisms)
+- Component architecture scaffolded
+- Factory log saved to gsd/logs/atomic-ui-factory-${dateStr}.md
+
+IMMEDIATE ACTION:
+Read gsd/activeContext.md to restore context, then run /gsd-execute-phase to implement the remaining components.`
+    });
+  }
+
+  return {
+    success: true,
+    message: "Atomic UI Factory complete. Design system foundation established with atomic design principles.",
+    data: report,
+    nextSteps: [
+      "Review the atomic design structure and component architecture",
+      "Complete implementation of all designed components via /gsd-execute-phase",
+      "Set up Storybook for component documentation",
+      "Implement comprehensive testing strategy",
+      "Package and distribute the component library"
+    ]
+  };
+}

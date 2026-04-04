@@ -1,0 +1,170 @@
+{
+  "version": "0.0.2",
+  "scope": "framework",
+  "generated": "2026-04-02T20:10:00.000Z",
+  "description": "Core GSD methodology preferences - protected framework defaults",
+  
+  "coreMethodology": {
+    "workflows": {
+      "new-project": {
+        "name": "New Project",
+        "description": "Systematic project initialization with best practices",
+        "requiredSteps": ["project-structure", "configuration-files", "git-initialization", "development-environment", "documentation"],
+        "protected": true
+      },
+      "plan-phase": {
+        "name": "Plan Phase",
+        "description": "Structured phase planning with task breakdown",
+        "requiredSteps": ["requirements-analysis", "task-breakdown", "estimation", "dependency-mapping", "kanban-setup"],
+        "protected": true
+      },
+      "execute-phase": {
+        "name": "Execute Phase",
+        "description": "Systematic implementation with progress tracking",
+        "requiredSteps": ["implementation", "progress-tracking", "quality-checks", "documentation-updates"],
+        "protected": true
+      },
+      "verify-work": {
+        "name": "Verify Work",
+        "description": "Comprehensive quality verification against requirements",
+        "requiredSteps": ["testing", "code-review", "quality-gates", "acceptance-criteria"],
+        "protected": true
+      },
+      "ship": {
+        "name": "Ship",
+        "description": "Deployment and shipping workflow",
+        "requiredSteps": ["deployment-preparation", "environment-configuration", "deployment-execution", "post-deployment-verification"],
+        "protected": true
+      }
+    },
+    
+    "patterns": {
+      "project-sentinel": {
+        "name": "Project Sentinel",
+        "description": "Strategic project analysis before execution",
+        "protected": true
+      },
+      "root-cause-protocol": {
+        "name": "Root Cause Protocol",
+        "description": "Systematic problem diagnosis framework",
+        "protected": true
+      },
+      "architect-builder": {
+        "name": "Architect-Builder",
+        "description": "High-level design with immediate implementation",
+        "protected": true
+      },
+      "senior-reviewer": {
+        "name": "Senior Reviewer",
+        "description": "Expert code review with architectural perspective",
+        "protected": true
+      },
+      "schema-first-api-builder": {
+        "name": "Schema-First API Builder",
+        "description": "API development starting with comprehensive schema design",
+        "protected": true
+      },
+      "atomic-ui-factory": {
+        "name": "Atomic UI Factory",
+        "description": "Systematic UI component development with atomic design",
+        "protected": true
+      },
+      "recursive-improver": {
+        "name": "Recursive Improver",
+        "description": "Iterative improvement through systematic feedback loops",
+        "protected": true
+      },
+      "multi-agent-handoff": {
+        "name": "Multi-Agent Handoff",
+        "description": "Orchestrating complex work across multiple specialized approaches",
+        "protected": true
+      }
+    },
+    
+    "qualityGates": {
+      "pre-implementation-review": {
+        "name": "Pre-Implementation Review",
+        "description": "Review implementation plan before starting work",
+        "protected": true
+      },
+      "post-implementation-verification": {
+        "name": "Post-Implementation Verification",
+        "description": "Verify completed work against requirements",
+        "protected": true
+      },
+      "pre-deployment-validation": {
+        "name": "Pre-Deployment Validation",
+        "description": "Validate deployment readiness",
+        "protected": true
+      }
+    }
+  },
+  
+  "architecturePrinciples": {
+    "styleAgnostic": {
+      "description": "Methodology is separate from personal style preferences",
+      "protected": true
+    },
+    "threeLayerSeparation": {
+      "description": "Clean separation of Preferences, Methodology, and Integration layers",
+      "protected": true
+    },
+    "kanbanIntegration": {
+      "description": "Seamless integration with Cline Kanban workflow management",
+      "protected": true
+    }
+  },
+  
+  "protectedAreas": {
+    "coreWorkflows": {
+      "description": "The 5 core GSD workflows cannot be removed or disabled",
+      "protectionLevel": "blocked"
+    },
+    "essentialPatterns": {
+      "description": "The 8 essential patterns cannot be removed or disabled",
+      "protectionLevel": "blocked"
+    },
+    "qualityGates": {
+      "description": "Core quality gates cannot be removed or disabled",
+      "protectionLevel": "blocked"
+    },
+    "architecturePrinciples": {
+      "description": "Architectural principles cannot be modified",
+      "protectionLevel": "blocked"
+    },
+    "methodologyStructure": {
+      "description": "Overall methodology structure cannot be altered",
+      "protectionLevel": "blocked"
+    }
+  },
+  
+  "allowedCustomizations": {
+    "workflowSteps": {
+      "description": "Additional steps can be added to workflows",
+      "protectionLevel": "warning"
+    },
+    "taskTemplates": {
+      "description": "Task templates can be customized",
+      "protectionLevel": "warning"
+    },
+    "languagePreferences": {
+      "description": "Default language and framework preferences",
+      "protectionLevel": "allowed"
+    },
+    "toolConfigurations": {
+      "description": "Tool-specific configurations",
+      "protectionLevel": "allowed"
+    },
+    "visualPreferences": {
+      "description": "UI/visual preferences for Kanban boards",
+      "protectionLevel": "allowed"
+    }
+  },
+  
+  "precedenceRules": {
+    "projectOverridesUser": "Project preferences override user preferences",
+    "userOverridesFramework": "User preferences override framework defaults (except protected areas)",
+    "frameworkOverridesAgent": "Framework defaults override global agent preferences (except protected areas)",
+    "agentIsFallback": "Global agent preferences are fallback when no other preferences exist"
+  }
+}

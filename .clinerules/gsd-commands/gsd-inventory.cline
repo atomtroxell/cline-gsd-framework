@@ -1,0 +1,759 @@
+module.exports = {
+  name: "gsd-inventory",
+  description: "Performs comprehensive codebase analysis and documentation for existing projects. This workflow enables GSD and Cline to understand the current state of a project, create detailed inventory, and prepare for next planning phases.",
+  category: "core-workflows",
+  tags: ["kanban","project","phase","inventory","initialization","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+    
+    console.log("🚀 GSD Project Inventory Workflow");
+    console.log("==================================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode with GSD style preferences applied.**");
+    console.log("");
+    
+    try {
+      // Phase 1: Project Discovery
+      console.log("📋 Phase 1: Project Discovery");
+      console.log("-----------------------------");
+      console.log("Analyzing current project structure...");
+      
+      const projectAnalysis = await analyzeProjectStructure(tools);
+      const technologyStack = await analyzeTechnologyStack(tools);
+      const versionControlStatus = await analyzeVersionControl(tools);
+      
+      console.log("✅ Project discovery complete");
+      console.log("");
+      
+      // Phase 2: Documentation Generation
+      console.log("📝 Phase 2: Documentation Generation");
+      console.log("------------------------------------");
+      console.log("Generating comprehensive project inventory...");
+      
+      const inventoryReport = await generateInventoryReport({
+        projectAnalysis,
+        technologyStack,
+        versionControlStatus
+      }, tools);
+      
+      const readmeUpdates = await updateReadmeDocumentation(inventoryReport, tools);
+      
+      console.log("✅ Documentation generated");
+      console.log("");
+      
+      // Phase 3: Quality Assessment
+      console.log("🔍 Phase 3: Quality Assessment");
+      console.log("------------------------------");
+      console.log("Assessing project health and identifying areas for improvement...");
+      
+      const qualityAssessment = await assessProjectQuality(projectAnalysis, technologyStack, tools);
+      const technicalDebt = await identifyTechnicalDebt(projectAnalysis, tools);
+      
+      console.log("✅ Quality assessment complete");
+      console.log("");
+      
+      // Phase 4: Next Steps Preparation
+      console.log("📊 Phase 4: Next Steps Preparation");
+      console.log("----------------------------------");
+      console.log("Preparing recommendations and GSD state initialization...");
+      
+      const nextSteps = await determineNextSteps({
+        projectAnalysis,
+        qualityAssessment,
+        technicalDebt
+      }, tools);
+      
+      const gsdState = await initializeGSDState(nextSteps, inventoryReport, tools);
+      
+      console.log("✅ Next steps prepared");
+      console.log("");
+      
+      // Phase 5: Present Results
+      console.log("🎯 Phase 5: Present Complete Inventory Results");
+      console.log("-----------------------------------------------");
+      
+      const completeReport = {
+        projectAnalysis,
+        technologyStack,
+        versionControlStatus,
+        inventoryReport,
+        qualityAssessment,
+        technicalDebt,
+        nextSteps,
+        gsdState: gsdState ? "GSD_STATE.md initialized" : "No GSD state file created",
+        readmeUpdated: readmeUpdates.updated
+      };
+      
+      return presentInventoryResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD Inventory failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Inventory failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeProjectStructure(tools) {
+  const { list_files, read_file } = tools;
+  
+  try {
+    console.log("   • Analyzing project structure...");
+    
+    const structure = {
+      topLevelItems: [],
+      directories: [],
+      fileCounts: {},
+      totalFiles: 0,
+      notableFiles: []
+    };
+    
+    // List top-level items
+    try {
+      const topLevel = await list_files({ path: ".", recursive: false });
+      structure.topLevelItems = topLevel.map(item => ({
+        name: item.name,
+        type: item.type,
+        size: item.size || 0
+      }));
+      
+      // Count files by type
+      topLevel.forEach(item => {
+        if (item.type === 'file') {
+          const ext = item.name.split('.').pop().toLowerCase();
+          structure.fileCounts[ext] = (structure.fileCounts[ext] || 0) + 1;
+          structure.totalFiles++;
+          
+          // Track notable files
+          if (item.name.match(/README|package\.json|tsconfig|webpack|docker|Makefile/i)) {
+            structure.notableFiles.push(item.name);
+          }
+        } else if (item.type === 'directory') {
+          structure.directories.push(item.name);
+        }
+      });
+    } catch (e) {
+      console.log("   ⚠️  Could not list top-level files");
+    }
+    
+    // Check for common configuration files
+    structure.hasPackageJson = structure.notableFiles.some(f => f.toLowerCase() === 'package.json');
+    structure.hasReadme = structure.notableFiles.some(f => f.toLowerCase().includes('readme'));
+    structure.hasGit = structure.notableFiles.some(f => f.toLowerCase() === '.gitignore');
+    
+    return structure;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze project structure in detail");
+    return { error: error.message };
+  }
+}
+
+async function analyzeTechnologyStack(tools) {
+  const { read_file, execute_command } = tools;
+  
+  try {
+    console.log("   • Analyzing technology stack...");
+    
+    const stack = {
+      languages: [],
+      frameworks: [],
+      buildTools: [],
+      databases: [],
+      services: []
+    };
+    
+    // Check for package.json to detect Node.js/JavaScript
+    try {
+      const packageJson = await read_file({ path: "package.json" });
+      const pkg = JSON.parse(packageJson);
+      
+      stack.languages.push("JavaScript");
+      if (pkg.dependencies?.typescript || pkg.devDependencies?.typescript) {
+        stack.languages.push("TypeScript");
+      }
+      
+      // Detect frameworks
+      if (pkg.dependencies?.react || pkg.devDependencies?.react) {
+        stack.frameworks.push("React");
+      }
+      if (pkg.dependencies?.vue || pkg.devDependencies?.vue) {
+        stack.frameworks.push("Vue");
+      }
+      if (pkg.dependencies?.['@angular/core'] || pkg.devDependencies?.['@angular/core']) {
+        stack.frameworks.push("Angular");
+      }
+      if (pkg.dependencies?.express || pkg.devDependencies?.express) {
+        stack.frameworks.push("Express");
+      }
+      
+      // Detect build tools
+      if (pkg.scripts?.build || pkg.devDependencies?.webpack) {
+        stack.buildTools.push("Webpack");
+      }
+      if (pkg.devDependencies?.vite) {
+        stack.buildTools.push("Vite");
+      }
+      if (pkg.devDependencies?.jest || pkg.devDependencies?.mocha) {
+        stack.buildTools.push("Testing Framework");
+      }
+    } catch (e) {
+      // No package.json or parsing error
+    }
+    
+    // Check for other language indicators
+    try {
+      const files = await list_files({ path: ".", recursive: false });
+      
+      // Python
+      if (files.some(f => f.name === 'requirements.txt' || f.name === 'Pipfile' || f.name === 'pyproject.toml')) {
+        stack.languages.push("Python");
+      }
+      
+      // Ruby
+      if (files.some(f => f.name === 'Gemfile')) {
+        stack.languages.push("Ruby");
+      }
+      
+      // PHP
+      if (files.some(f => f.name === 'composer.json')) {
+        stack.languages.push("PHP");
+      }
+      
+      // Java
+      if (files.some(f => f.name === 'pom.xml' || f.name === 'build.gradle')) {
+        stack.languages.push("Java");
+      }
+    } catch (e) {
+      // Could not check files
+    }
+    
+    return stack;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze technology stack in detail");
+    return { error: error.message };
+  }
+}
+
+async function analyzeVersionControl(tools) {
+  const { execute_command } = tools;
+  
+  try {
+    console.log("   • Analyzing version control status...");
+    
+    const vcStatus = {
+      hasGit: false,
+      branch: null,
+      uncommittedChanges: 0,
+      recentCommits: [],
+      remote: null
+    };
+    
+    // Check if git is available and repository exists
+    try {
+      const gitStatus = await execute_command({
+        command: "git status --porcelain",
+        requires_approval: false
+      });
+      
+      vcStatus.hasGit = true;
+      
+      if (gitStatus && gitStatus.trim()) {
+        vcStatus.uncommittedChanges = gitStatus.trim().split('\n').length;
+      }
+      
+      // Get current branch
+      try {
+        const branch = await execute_command({
+          command: "git branch --show-current",
+          requires_approval: false
+        });
+        vcStatus.branch = branch.trim();
+      } catch (e) {
+        // Could not get branch
+      }
+      
+      // Get recent commits
+      try {
+        const commits = await execute_command({
+          command: "git log --oneline -5",
+          requires_approval: false
+        });
+        if (commits && commits.trim()) {
+          vcStatus.recentCommits = commits.trim().split('\n');
+        }
+      } catch (e) {
+        // Could not get commits
+      }
+      
+      // Get remote URL
+      try {
+        const remote = await execute_command({
+          command: "git remote get-url origin",
+          requires_approval: false
+        });
+        vcStatus.remote = remote.trim();
+      } catch (e) {
+        // No remote or could not get URL
+      }
+    } catch (e) {
+      // Git not available or not a git repo
+      vcStatus.hasGit = false;
+    }
+    
+    return vcStatus;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze version control in detail");
+    return { error: error.message };
+  }
+}
+
+async function generateInventoryReport(data, tools) {
+  console.log("   • Generating inventory report...");
+  
+  const { projectAnalysis, technologyStack, versionControlStatus } = data;
+  
+  const report = {
+    summary: {
+      totalFiles: projectAnalysis.totalFiles || 0,
+      directories: projectAnalysis.directories?.length || 0,
+      languages: technologyStack.languages?.length || 0,
+      frameworks: technologyStack.frameworks?.length || 0,
+      underVersionControl: versionControlStatus.hasGit || false
+    },
+    structure: {
+      topLevelItems: projectAnalysis.topLevelItems?.slice(0, 10) || [],
+      directories: projectAnalysis.directories || [],
+      notableFiles: projectAnalysis.notableFiles || []
+    },
+    technology: {
+      languages: technologyStack.languages || [],
+      frameworks: technologyStack.frameworks || [],
+      buildTools: technologyStack.buildTools || [],
+      databases: technologyStack.databases || [],
+      services: technologyStack.services || []
+    },
+    versionControl: {
+      hasGit: versionControlStatus.hasGit,
+      branch: versionControlStatus.branch,
+      uncommittedChanges: versionControlStatus.uncommittedChanges,
+      recentCommits: versionControlStatus.recentCommits?.slice(0, 3) || [],
+      remote: versionControlStatus.remote
+    }
+  };
+  
+  return report;
+}
+
+async function updateReadmeDocumentation(inventoryReport, tools) {
+  const { read_file, write_to_file } = tools;
+  
+  try {
+    console.log("   • Updating README documentation...");
+    
+    let readmeContent = "";
+    let readmeExists = false;
+    
+    // Try to read existing README
+    try {
+      readmeContent = await read_file({ path: "README.md" });
+      readmeExists = true;
+    } catch (e) {
+      // No README exists, create basic template
+      readmeContent = `# Project Inventory Report\n\n`;
+    }
+    
+    // Add inventory section
+    const inventorySection = `
+## 📋 Project Inventory (Generated ${new Date().toISOString().split('T')[0]})
+
+### Project Structure
+- **Total Files:** ${inventoryReport.summary.totalFiles}
+- **Directories:** ${inventoryReport.summary.directories}
+- **Notable Files:** ${inventoryReport.structure.notableFiles.join(', ') || 'None identified'}
+
+### Technology Stack
+- **Languages:** ${inventoryReport.technology.languages.join(', ') || 'Not detected'}
+- **Frameworks:** ${inventoryReport.technology.frameworks.join(', ') || 'Not detected'}
+- **Build Tools:** ${inventoryReport.technology.buildTools.join(', ') || 'Not detected'}
+
+### Version Control
+- **Using Git:** ${inventoryReport.versionControl.hasGit ? 'Yes' : 'No'}
+- **Current Branch:** ${inventoryReport.versionControl.branch || 'Not available'}
+- **Uncommitted Changes:** ${inventoryReport.versionControl.uncommittedChanges}
+${inventoryReport.versionControl.remote ? `- **Remote:** ${inventoryReport.versionControl.remote}` : ''}
+
+### Next Steps
+This inventory was generated by GSD (Get Shit Done) methodology. Recommended next steps:
+1. Run \`/gsd-plan-phase\` to plan the next development phase
+2. Address any technical debt identified
+3. Update project documentation as needed
+`;
+    
+    // Append inventory section to README
+    if (readmeExists) {
+      // Check if inventory section already exists
+      if (!readmeContent.includes('## 📋 Project Inventory')) {
+        readmeContent += inventorySection;
+      }
+    } else {
+      readmeContent = `# ${inventoryReport.structure.notableFiles.find(f => f.toLowerCase().includes('package'))?.replace('package.json', 'Project') || 'Project'}\n${inventorySection}`;
+    }
+    
+    // Write updated README (relative path — always relative to workspace root)
+    await write_to_file({
+      path: "README.md",
+      content: readmeContent
+    });
+    
+    return {
+      updated: true,
+      existed: readmeExists,
+      file: "README.md"
+    };
+  } catch (error) {
+    console.log("   ⚠️  Could not update README documentation");
+    return {
+      updated: false,
+      error: error.message
+    };
+  }
+}
+
+async function assessProjectQuality(projectAnalysis, technologyStack, tools) {
+  console.log("   • Assessing project quality...");
+  
+  const assessment = {
+    score: 0,
+    strengths: [],
+    weaknesses: [],
+    recommendations: []
+  };
+  
+  // Scoring criteria
+  if (projectAnalysis.hasReadme) {
+    assessment.score += 20;
+    assessment.strengths.push("Has README documentation");
+  } else {
+    assessment.weaknesses.push("Missing README documentation");
+    assessment.recommendations.push("Create comprehensive README.md");
+  }
+  
+  if (projectAnalysis.hasPackageJson) {
+    assessment.score += 15;
+    assessment.strengths.push("Has package.json for dependency management");
+  }
+  
+  if (technologyStack.languages.length > 0) {
+    assessment.score += 10;
+    assessment.strengths.push(`Uses modern languages: ${technologyStack.languages.join(', ')}`);
+  }
+  
+  if (technologyStack.frameworks.length > 0) {
+    assessment.score += 15;
+    assessment.strengths.push(`Uses framework(s): ${technologyStack.frameworks.join(', ')}`);
+  }
+  
+  // Check for test directory
+  if (projectAnalysis.directories?.some(d => d.toLowerCase().includes('test'))) {
+    assessment.score += 20;
+    assessment.strengths.push("Has test directory/structure");
+  } else {
+    assessment.weaknesses.push("No test directory found");
+    assessment.recommendations.push("Consider adding tests for quality assurance");
+  }
+  
+  // Check for source directory
+  if (projectAnalysis.directories?.some(d => d.toLowerCase().match(/src|source|lib/))) {
+    assessment.score += 10;
+    assessment.strengths.push("Has organized source directory structure");
+  }
+  
+  // Overall assessment
+  if (assessment.score >= 70) {
+    assessment.overall = "Good - Well-structured project";
+  } else if (assessment.score >= 40) {
+    assessment.overall = "Fair - Needs some improvements";
+  } else {
+    assessment.overall = "Needs Work - Significant improvements needed";
+  }
+  
+  return assessment;
+}
+
+async function identifyTechnicalDebt(projectAnalysis, tools) {
+  console.log("   • Identifying technical debt...");
+  
+  const technicalDebt = {
+    issues: [],
+    severity: "Low", // Default
+    recommendations: []
+  };
+  
+  // Check for common technical debt indicators
+  const { list_files } = tools;
+  
+  try {
+    // Look for large directories (potential lack of modularity)
+    if (projectAnalysis.directories?.length === 0 && projectAnalysis.totalFiles > 20) {
+      technicalDebt.issues.push("Flat directory structure with many files - consider organizing into modules");
+      technicalDebt.severity = "Medium";
+    }
+    
+    // Check for config files in root (could be moved to config directory)
+    const configFiles = projectAnalysis.notableFiles?.filter(f => 
+      f.match(/config|\.env|\.json$/i) && !f.match(/package\.json|tsconfig\.json/i)
+    ) || [];
+    
+    if (configFiles.length > 3) {
+      technicalDebt.issues.push(`Multiple config files in root (${configFiles.length}) - consider consolidating in config/ directory`);
+      technicalDebt.severity = "Medium";
+    }
+    
+    // Check for large file count in single directory
+    if (projectAnalysis.totalFiles > 50 && projectAnalysis.directories?.length < 3) {
+      technicalDebt.issues.push("High file count with low directory structure - consider better organization");
+      technicalDebt.severity = "Medium";
+    }
+    
+    // Add recommendations based on findings
+    if (technicalDebt.issues.length > 0) {
+      technicalDebt.recommendations.push("Consider refactoring project structure for better maintainability");
+      technicalDebt.recommendations.push("Review and consolidate configuration files");
+    } else {
+      technicalDebt.recommendations.push("Project structure appears clean - focus on feature development");
+    }
+  } catch (error) {
+    technicalDebt.issues.push("Could not perform detailed technical debt analysis");
+  }
+  
+  return technicalDebt;
+}
+
+async function determineNextSteps(data, tools) {
+  const { projectAnalysis, qualityAssessment, technicalDebt } = data;
+  
+  console.log("   • Determining next steps...");
+  
+  const nextSteps = {
+    immediateActions: [],
+    shortTermGoals: [],
+    recommendedCommands: []
+  };
+  
+  // Immediate actions based on assessment
+  if (!projectAnalysis.hasReadme) {
+    nextSteps.immediateActions.push("Create comprehensive README.md with project overview");
+  }
+  
+  if (technicalDebt.severity === "Medium" || technicalDebt.severity === "High") {
+    nextSteps.immediateActions.push(`Address technical debt: ${technicalDebt.issues[0]}`);
+  }
+  
+  if (qualityAssessment.score < 50) {
+    nextSteps.immediateActions.push("Improve project structure based on quality assessment");
+  }
+  
+  // Short term goals
+  nextSteps.shortTermGoals.push("Plan next development phase using /gsd-plan-phase");
+  nextSteps.shortTermGoals.push("Set up automated testing if not present");
+  nextSteps.shortTermGoals.push("Review and update dependencies");
+  
+  // Recommended GSD commands
+  nextSteps.recommendedCommands.push("/gsd-plan-phase - Plan the next development phase");
+  
+  if (technicalDebt.issues.length > 0) {
+    nextSteps.recommendedCommands.push("/recursive-improver - Iteratively improve project structure");
+  }
+  
+  if (projectAnalysis.hasPackageJson) {
+    nextSteps.recommendedCommands.push("/gsd-verify-work - Verify current work quality");
+  }
+  
+  return nextSteps;
+}
+
+async function initializeGSDState(nextSteps, inventoryReport, tools) {
+  const { write_to_file } = tools;
+  
+  try {
+    console.log("   • Initializing GSD state...");
+    
+    const gsdStateContent = `# GSD State - Project Inventory
+Generated: ${new Date().toISOString()}
+
+## Project Summary
+- **Total Files:** ${inventoryReport.summary.totalFiles}
+- **Languages:** ${inventoryReport.technology.languages.join(', ') || 'Not detected'}
+- **Under Version Control:** ${inventoryReport.versionControl.hasGit ? 'Yes' : 'No'}
+
+## Quality Assessment
+- **Score:** ${inventoryReport.qualityAssessment?.score || 'N/A'}
+- **Overall:** ${inventoryReport.qualityAssessment?.overall || 'Not assessed'}
+- **Strengths:** ${inventoryReport.qualityAssessment?.strengths?.join('; ') || 'None identified'}
+- **Weaknesses:** ${inventoryReport.qualityAssessment?.weaknesses?.join('; ') || 'None identified'}
+
+## Technical Debt
+- **Severity:** ${inventoryReport.technicalDebt?.severity || 'Low'}
+- **Issues:** ${inventoryReport.technicalDebt?.issues?.join('; ') || 'None identified'}
+
+## Next Steps
+### Immediate Actions
+${nextSteps.immediateActions.map(action => `- [ ] ${action}`).join('\n')}
+
+### Short Term Goals
+${nextSteps.shortTermGoals.map(goal => `- [ ] ${goal}`).join('\n')}
+
+### Recommended GSD Commands
+${nextSteps.recommendedCommands.map(cmd => `- ${cmd}`).join('\n')}
+
+## Current Phase: Inventory Complete ✅
+**Next Phase:** Planning - Run \`/gsd-plan-phase\`
+
+---
+*This file is auto-generated by GSD Inventory. Update as work progresses.*
+`;
+    
+    // Write to gsd/activeContext.md (primary state) — GSD_STATE.md is deprecated
+    await write_to_file({
+      path: "gsd/activeContext.md",
+      content: gsdStateContent
+    });
+    // Also write a phase log
+    const dateStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    try {
+      await write_to_file({
+        path: `gsd/logs/phase-inventory-${dateStr}.md`,
+        content: `# Phase: Inventory - Log\nDate: ${new Date().toISOString()}\n\n${gsdStateContent}`
+      });
+    } catch (e) { /* ok */ }
+    
+    return true;
+  } catch (error) {
+    console.log("   ⚠️  Could not initialize GSD state file");
+    return false;
+  }
+}
+
+async function presentInventoryResults(report, tools) {
+  const { ask_followup_question, write_to_file, new_task, summarize_task, list_code_definition_names } = tools;
+  
+  console.log("");
+  console.log("=".repeat(70));
+  console.log("🎯 GSD PROJECT INVENTORY COMPLETE");
+  console.log("=".repeat(70));
+  console.log("");
+  
+  console.log("📊 Inventory Summary:");
+  console.log("-------------------");
+  console.log(`  • Total Files: ${report.projectAnalysis.totalFiles || 0}`);
+  console.log(`  • Directories: ${report.projectAnalysis.directories?.length || 0}`);
+  console.log(`  • Languages: ${report.technologyStack.languages?.join(', ') || 'Not detected'}`);
+  console.log(`  • Git Repository: ${report.versionControlStatus.hasGit ? 'Yes' : 'No'}`);
+  console.log("");
+  
+  console.log("🔍 Quality Assessment:");
+  console.log("-------------------");
+  console.log(`  • Score: ${report.qualityAssessment.score || 0}/100`);
+  console.log(`  • Overall: ${report.qualityAssessment.overall || 'Not assessed'}`);
+  if (report.qualityAssessment.strengths?.length > 0) {
+    console.log(`  • Strengths: ${report.qualityAssessment.strengths.slice(0, 3).join(', ')}`);
+  }
+  if (report.qualityAssessment.weaknesses?.length > 0) {
+    console.log(`  • Weaknesses: ${report.qualityAssessment.weaknesses.slice(0, 3).join(', ')}`);
+  }
+  console.log("");
+  
+  console.log("⚠️  Technical Debt:");
+  console.log("----------------");
+  console.log(`  • Severity: ${report.technicalDebt.severity}`);
+  if (report.technicalDebt.issues?.length > 0) {
+    console.log(`  • Issues: ${report.technicalDebt.issues.slice(0, 2).join('; ')}`);
+  }
+  console.log("");
+  
+  console.log("📝 Documentation Status:");
+  console.log("----------------------");
+  console.log(`  • README Updated: ${report.readmeUpdated ? '✅ Yes' : '❌ No'}`);
+  console.log(`  • GSD State: gsd/activeContext.md initialized`);
+  console.log("");
+  
+  console.log("🚀 Next Steps:");
+  console.log("-------------");
+  console.log("Immediate Actions:");
+  report.nextSteps.immediateActions?.forEach((action, i) => {
+    console.log(`  ${i + 1}. ${action}`);
+  });
+  console.log("");
+  console.log("Recommended GSD Commands:");
+  report.nextSteps.recommendedCommands?.forEach((cmd, i) => {
+    console.log(`  • ${cmd}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(70));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "Ready to proceed with the next phase?",
+    options: ["✅ Yes, run /gsd-plan-phase", "🔧 No, I need to make changes first", "📋 Review inventory details again"]
+  });
+  
+  console.log("");
+  console.log("🎯 Inventory complete! Project is ready for GSD workflow.");
+  console.log("");
+  console.log("Key files created/updated:");
+  console.log("  1. README.md - Project documentation with inventory");
+  console.log("  2. gsd/activeContext.md - GSD workflow state");
+  console.log("  3. gsd/progress.md - Phase gate checklist");
+  console.log("  4. gsd/TODO.md - Prioritized task list");
+  console.log("");
+  console.log("Next steps:");
+  console.log("  1. Review the inventory report above");
+  console.log("  2. Address any immediate actions identified");
+  console.log("  3. /gsd-plan-phase will open automatically to continue workflow");
+  console.log("");
+
+  if (feedback.answer && feedback.answer.includes("Yes")) {
+    // Create inventory audit trail
+    await summarize_task({
+      summary: `GSD Inventory complete for ${report.projectName}. Found ${report.totalFiles} files, ${report.technologies?.length || 0} technologies, ${report.technicalDebt?.count || 0} tech debt items. Health score: ${report.healthScore}/100. State written to gsd/activeContext.md. Proceeding to Plan phase.`
+    });
+
+    // Hand off to Plan phase in a clean context window
+    await new_task({
+      task: `GSD Inventory is complete. Continue the GSD workflow by running /gsd-plan-phase.
+
+CONTEXT:
+- Project: ${report.projectName}
+- Inventory health score: ${report.healthScore}/100
+- Technologies: ${(report.technologies || []).join(', ')}
+- Tech debt items: ${report.technicalDebt?.count || 0}
+- State file: gsd/activeContext.md
+
+IMMEDIATE ACTION:
+Read gsd/activeContext.md, gsd/progress.md, and gsd/TODO.md to restore context, then proceed with /gsd-plan-phase to plan the first development phase.`
+    });
+  }
+
+  return {
+    success: true,
+    message: "Project inventory complete. Project is ready for GSD workflow.",
+    data: report,
+    nextSteps: [
+      "Review inventory report in gsd/logs/",
+      "Address immediate actions if any",
+      "Run /gsd-plan-phase for next phase planning"
+    ]
+  };
+}

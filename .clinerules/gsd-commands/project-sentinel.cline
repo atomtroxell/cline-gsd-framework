@@ -1,0 +1,636 @@
+module.exports = {
+  name: "project-sentinel",
+  description: "Strategic project analysis framework from the Essential Prompts Collection. Replicates the Project Sentinel pattern for analyzing projects with strategic foresight before execution.",
+  category: "other",
+  tags: ["project"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    console.log("🚀 Project Sentinel Workflow");
+    console.log("===========================");
+    console.log("");
+    console.log("**You are operating in Project Sentinel mode — strategic foresight before execution.**");
+    console.log("");
+
+    // === BOOT SEQUENCE: Load GSD state + autonomously map codebase ===
+    console.log("⚙️  Boot Sequence: Loading context and mapping codebase...");
+    let gsdPhase = null;
+    let gsdProject = null;
+    try {
+      const activeCtx = await read_file({ path: "gsd/activeContext.md" });
+      const phaseMatch = activeCtx.match(/\*\*Current GSD Phase:\*\*\s*(.+)/);
+      const nameMatch = activeCtx.match(/\*\*Project:\*\*\s*(.+)/);
+      if (phaseMatch) gsdPhase = phaseMatch[1].trim();
+      if (nameMatch) gsdProject = nameMatch[1].trim();
+      console.log(`   ✅ Loaded gsd/activeContext.md (Phase: ${gsdPhase || 'unknown'})`);
+    } catch (e) { /* ok — may be pre-GSD */ }
+
+    // Map existing codebase symbols for informed analysis
+    console.log("   • Mapping codebase symbols...");
+    for (const src of ["src/", "lib/", "app/", "."]) {
+      try {
+        await list_code_definition_names(src);
+        console.log(`   ✅ Symbols mapped from ${src}`);
+        break;
+      } catch (e) { /* try next */ }
+    }
+
+    // Autonomously check project indicators
+    try {
+      const pkgJson = await read_file({ path: "package.json" });
+      const pkg = JSON.parse(pkgJson);
+      console.log(`   ✅ Detected project: ${pkg.name} v${pkg.version}`);
+    } catch (e) { /* ok */ }
+
+    try {
+      await execute_command({ command: "git log --oneline -5 2>/dev/null || true", requires_approval: false });
+      console.log("   ✅ Git history loaded");
+    } catch (e) { /* ok */ }
+    console.log("");
+    
+    try {
+      // Phase 1: Project Context Gathering
+      console.log("📋 Phase 1: Project Context Gathering");
+      console.log("-------------------------------------");
+      
+      const projectName = await ask_followup_question({
+        question: "What project needs strategic review?",
+        options: []
+      });
+      
+      const projectDescription = await ask_followup_question({
+        question: "Brief project description:",
+        options: []
+      });
+      
+      const primaryGoals = await ask_followup_question({
+        question: "Primary goals and success criteria:",
+        options: []
+      });
+      
+      const knownConstraints = await ask_followup_question({
+        question: "Known constraints or requirements:",
+        options: []
+      });
+      
+      const currentApproach = await ask_followup_question({
+        question: "Current thinking on approach:",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Project context collected");
+      console.log("");
+      
+      // Phase 2: Strategic Context Analysis
+      console.log("🔍 Phase 2: Strategic Context Analysis");
+      console.log("--------------------------------------");
+      console.log("Analyzing strategic landscape and stakeholder implications...");
+      
+      const strategicAnalysis = await analyzeStrategicContext({
+        projectName,
+        projectDescription,
+        primaryGoals,
+        knownConstraints,
+        currentApproach
+      }, tools);
+      
+      console.log("✅ Strategic context analysis complete");
+      console.log("");
+      
+      // Phase 3: Architectural Risk Assessment
+      console.log("⚠️  Phase 3: Architectural Risk Assessment");
+      console.log("----------------------------------------");
+      
+      const riskAssessment = await assessArchitecturalRisks(strategicAnalysis, tools);
+      
+      console.log("✅ Architectural risk assessment complete");
+      console.log("");
+      
+      // Phase 4: Implementation Feasibility Review
+      console.log("🔧 Phase 4: Implementation Feasibility Review");
+      console.log("--------------------------------------------");
+      
+      const feasibilityReview = await reviewImplementationFeasibility(strategicAnalysis, riskAssessment, tools);
+      
+      console.log("✅ Implementation feasibility review complete");
+      console.log("");
+      
+      // Phase 5: Success Probability Scoring
+      console.log("📊 Phase 5: Success Probability Scoring");
+      console.log("----------------------------------------");
+      
+      const successScoring = await calculateSuccessProbability(strategicAnalysis, riskAssessment, feasibilityReview, tools);
+      
+      console.log("✅ Success probability scoring complete");
+      console.log("");
+      
+      // Phase 6: Present Strategic Analysis Results
+      console.log("🎯 Phase 6: Present Complete Strategic Analysis Results");
+      console.log("------------------------------------------------------");
+      
+      const completeReport = {
+        projectInfo: {
+          name: projectName,
+          description: projectDescription,
+          goals: primaryGoals,
+          constraints: knownConstraints || "None specified",
+          currentApproach: currentApproach || "Not specified"
+        },
+        strategicAnalysis,
+        riskAssessment,
+        feasibilityReview,
+        successScoring,
+        summary: createProjectSentinelSummary(strategicAnalysis, riskAssessment, successScoring)
+      };
+      
+      return presentSentinelResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ Project Sentinel failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Project Sentinel failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeStrategicContext(params, tools) {
+  const { projectName, projectDescription, primaryGoals, knownConstraints, currentApproach } = params;
+  
+  console.log("   • Analyzing strategic context...");
+  
+  const analysis = {
+    projectName,
+    projectDescription,
+    goals: primaryGoals,
+    constraints: knownConstraints || "None specified",
+    currentApproach: currentApproach || "Not specified",
+    stakeholderImplications: [],
+    marketPositioning: "To be determined",
+    competitiveLandscape: "To be analyzed",
+    strategicImportance: "Medium",
+    resourcePriorities: [],
+    timelineConstraints: []
+  };
+  
+  // Analyze goals for strategic implications
+  const goalText = primaryGoals.toLowerCase();
+  if (goalText.includes('revenue') || goalText.includes('profit') || goalText.includes('market share')) {
+    analysis.stakeholderImplications.push("Revenue impact - high executive visibility");
+    analysis.strategicImportance = "High";
+  }
+  
+  if (goalText.includes('cost') || goalText.includes('efficiency') || goalText.includes('optimization')) {
+    analysis.stakeholderImplications.push("Operational efficiency - finance department interest");
+    analysis.resourcePriorities.push("Cost optimization");
+  }
+  
+  if (goalText.includes('user') || goalText.includes('customer') || goalText.includes('experience')) {
+    analysis.stakeholderImplications.push("Customer experience - product/marketing department focus");
+    analysis.marketPositioning = "Customer-centric";
+  }
+  
+  if (goalText.includes('innovation') || goalText.includes('new') || goalText.includes('feature')) {
+    analysis.stakeholderImplications.push("Innovation focus - R&D/engineering alignment");
+    analysis.resourcePriorities.push("Technical innovation");
+  }
+  
+  // Analyze constraints for strategic implications
+  if (knownConstraints) {
+    const constraintText = knownConstraints.toLowerCase();
+    if (constraintText.includes('budget') || constraintText.includes('cost')) {
+      analysis.timelineConstraints.push("Budget constraints may extend timeline");
+    }
+    if (constraintText.includes('time') || constraintText.includes('deadline')) {
+      analysis.timelineConstraints.push("Fixed deadline creates schedule pressure");
+    }
+    if (constraintText.includes('legacy') || constraintText.includes('existing')) {
+      analysis.stakeholderImplications.push("Legacy system integration - compatibility concerns");
+    }
+  }
+  
+  analysis.recommendations = [
+    "Conduct stakeholder alignment workshops",
+    "Validate business case with key decision makers",
+    "Assess competitive alternatives in market",
+    "Define clear success metrics aligned with business objectives"
+  ];
+  
+  return analysis;
+}
+
+async function assessArchitecturalRisks(strategicAnalysis, tools) {
+  console.log("   • Assessing architectural risks...");
+  
+  const assessment = {
+    technicalDebtRisks: [],
+    scalabilityConstraints: [],
+    integrationChallenges: [],
+    performanceBottlenecks: [],
+    securityVulnerabilities: [],
+    maintenanceChallenges: [],
+    overallRiskLevel: "Medium"
+  };
+  
+  // Analyze project description for architectural risks
+  const description = strategicAnalysis.projectDescription.toLowerCase();
+  const goals = strategicAnalysis.goals.toLowerCase();
+  
+  // Technical debt risks
+  if (description.includes('legacy') || description.includes('existing') || description.includes('migration')) {
+    assessment.technicalDebtRisks.push("Legacy system integration creates technical debt risk");
+    assessment.overallRiskLevel = "High";
+  }
+  
+  if (description.includes('complex') || description.includes('multiple') || description.includes('integrated')) {
+    assessment.technicalDebtRisks.push("System complexity increases technical debt potential");
+  }
+  
+  // Scalability constraints
+  if (goals.includes('scale') || goals.includes('growth') || goals.includes('high traffic')) {
+    assessment.scalabilityConstraints.push("Scalability requirements need careful architecture planning");
+    assessment.performanceBottlenecks.push("Potential bottlenecks under load");
+  }
+  
+  // Integration challenges
+  if (description.includes('api') || description.includes('integration') || description.includes('third-party')) {
+    assessment.integrationChallenges.push("External dependencies create integration complexity");
+    assessment.maintenanceChallenges.push("API versioning and dependency management required");
+  }
+  
+  // Security considerations
+  if (description.includes('data') || description.includes('user') || description.includes('sensitive')) {
+    assessment.securityVulnerabilities.push("Data handling requires security architecture review");
+  }
+  
+  // Technology evaluation
+  assessment.technologyEvaluation = {
+    recommendation: "Evaluate technology stack against project requirements",
+    considerations: [
+      "Match technology to team expertise",
+      "Consider long-term maintainability",
+      "Evaluate community support and ecosystem",
+      "Assess licensing and cost implications"
+    ]
+  };
+  
+  // Risk mitigation strategies
+  assessment.mitigationStrategies = [
+    "Conduct proof-of-concept for high-risk areas",
+    "Implement phased approach with incremental delivery",
+    "Establish architectural review gates",
+    "Create technology evaluation criteria matrix"
+  ];
+  
+  return assessment;
+}
+
+async function reviewImplementationFeasibility(strategicAnalysis, riskAssessment, tools) {
+  console.log("   • Reviewing implementation feasibility...");
+  
+  const feasibility = {
+    teamCapabilities: "To be assessed",
+    skillGaps: [],
+    toolingRequirements: [],
+    realisticTimeline: "3-6 months (estimated)",
+    dependencies: [],
+    externalFactors: [],
+    overallFeasibility: "Feasible with planning"
+  };
+  
+  // Analyze team requirements based on project complexity
+  const complexityScore = calculateComplexityScore(strategicAnalysis, riskAssessment);
+  
+  if (complexityScore > 7) {
+    feasibility.teamCapabilities = "Requires senior/experienced team";
+    feasibility.skillGaps.push("May need specialized expertise in complex areas");
+    feasibility.realisticTimeline = "6-12 months (high complexity)";
+    feasibility.overallFeasibility = "Challenging - requires significant planning";
+  } else if (complexityScore > 4) {
+    feasibility.teamCapabilities = "Mixed team with some senior leadership";
+    feasibility.realisticTimeline = "4-8 months (medium complexity)";
+    feasibility.overallFeasibility = "Feasible with proper resourcing";
+  } else {
+    feasibility.teamCapabilities = "Standard development team adequate";
+    feasibility.realisticTimeline = "2-4 months (low complexity)";
+    feasibility.overallFeasibility = "Highly feasible";
+  }
+  
+  // Tooling requirements
+  if (strategicAnalysis.projectDescription.toLowerCase().includes('web') || strategicAnalysis.projectDescription.toLowerCase().includes('app')) {
+    feasibility.toolingRequirements.push("Modern frontend framework (React/Vue/Angular)");
+    feasibility.toolingRequirements.push("Build tools and CI/CD pipeline");
+  }
+  
+  if (strategicAnalysis.projectDescription.toLowerCase().includes('api') || strategicAnalysis.projectDescription.toLowerCase().includes('backend')) {
+    feasibility.toolingRequirements.push("API development and testing tools");
+    feasibility.toolingRequirements.push("Database management system");
+  }
+  
+  if (riskAssessment.securityVulnerabilities.length > 0) {
+    feasibility.toolingRequirements.push("Security scanning and testing tools");
+  }
+  
+  // Dependencies
+  feasibility.dependencies = [
+    "Clear requirements definition",
+    "Stakeholder availability for reviews",
+    "Infrastructure setup and configuration",
+    "Third-party service agreements if needed"
+  ];
+  
+  // External factors
+  feasibility.externalFactors = [
+    "Market timing and competitive landscape",
+    "Regulatory compliance requirements",
+    "Technology trend alignment",
+    "Resource availability in market"
+  ];
+  
+  // Confidence intervals
+  feasibility.confidenceIntervals = {
+    timeline: "+/- 25% (based on complexity and unknowns)",
+    budget: "+/- 30% (contingency for high-risk areas)",
+    scope: "+/- 20% (requirements likely to evolve)"
+  };
+  
+  return feasibility;
+}
+
+function calculateComplexityScore(strategicAnalysis, riskAssessment) {
+  let score = 3; // Base complexity
+  
+  // Increase based on risk factors
+  if (riskAssessment.overallRiskLevel === "High") score += 3;
+  if (riskAssessment.overallRiskLevel === "Medium") score += 2;
+  
+  // Increase based on integration challenges
+  score += riskAssessment.integrationChallenges.length * 0.5;
+  
+  // Increase based on technical debt risks
+  score += riskAssessment.technicalDebtRisks.length * 0.5;
+  
+  // Increase based on strategic importance
+  if (strategicAnalysis.strategicImportance === "High") score += 2;
+  if (strategicAnalysis.strategicImportance === "Medium") score += 1;
+  
+  // Cap at 10
+  return Math.min(10, Math.round(score));
+}
+
+async function calculateSuccessProbability(strategicAnalysis, riskAssessment, feasibilityReview, tools) {
+  console.log("   • Calculating success probability...");
+  
+  const scoring = {
+    technicalFeasibility: 0,
+    resourceAvailability: 0,
+    timelineRealism: 0,
+    overallScore: 0,
+    confidenceLevel: "Medium",
+    criticalSuccessFactors: [],
+    potentialFailurePoints: []
+  };
+  
+  // Technical feasibility scoring (0-10)
+  if (riskAssessment.overallRiskLevel === "Low") {
+    scoring.technicalFeasibility = 8;
+  } else if (riskAssessment.overallRiskLevel === "Medium") {
+    scoring.technicalFeasibility = 6;
+  } else {
+    scoring.technicalFeasibility = 4;
+  }
+  
+  // Resource availability scoring
+  if (feasibilityReview.overallFeasibility.includes("Highly feasible")) {
+    scoring.resourceAvailability = 9;
+  } else if (feasibilityReview.overallFeasibility.includes("Feasible")) {
+    scoring.resourceAvailability = 7;
+  } else {
+    scoring.resourceAvailability = 5;
+  }
+  
+  // Timeline realism scoring
+  const timelineMonths = parseInt(feasibilityReview.realisticTimeline);
+  if (timelineMonths <= 3) {
+    scoring.timelineRealism = 9;
+  } else if (timelineMonths <= 6) {
+    scoring.timelineRealism = 7;
+  } else {
+    scoring.timelineRealism = 5;
+  }
+  
+  // Overall score (weighted average)
+  scoring.overallScore = Math.round(
+    (scoring.technicalFeasibility * 0.4) +
+    (scoring.resourceAvailability * 0.3) +
+    (scoring.timelineRealism * 0.3)
+  );
+  
+  // Confidence level
+  if (scoring.overallScore >= 8) {
+    scoring.confidenceLevel = "High";
+  } else if (scoring.overallScore >= 6) {
+    scoring.confidenceLevel = "Medium";
+  } else {
+    scoring.confidenceLevel = "Low";
+  }
+  
+  // Critical success factors
+  scoring.criticalSuccessFactors = [
+    "Clear requirement definition and stakeholder alignment",
+    "Adequate resourcing with appropriate skill mix",
+    "Effective risk management and mitigation planning",
+    "Regular progress tracking and communication",
+    "Flexibility to adapt to changing requirements"
+  ];
+  
+  // Potential failure points
+  scoring.potentialFailurePoints = [
+    "Scope creep without corresponding timeline/budget adjustment",
+    "Technical debt accumulation from shortcuts",
+    "Team burnout from unrealistic expectations",
+    "Dependency failures on third-party services",
+    "Market changes making project less relevant"
+  ];
+  
+  // Recommendations based on score
+  if (scoring.overallScore >= 8) {
+    scoring.recommendations = ["Proceed with high confidence", "Maintain current approach with regular checkpoints"];
+  } else if (scoring.overallScore >= 6) {
+    scoring.recommendations = ["Proceed with caution", "Address high-risk areas first", "Implement additional oversight"];
+  } else {
+    scoring.recommendations = ["Reconsider approach", "Break into smaller, lower-risk phases", "Conduct additional feasibility studies"];
+  }
+  
+  return scoring;
+}
+
+function createProjectSentinelSummary(strategicAnalysis, riskAssessment, successScoring) {
+  return {
+    executiveSummary: `Project "${strategicAnalysis.projectName}" has ${successScoring.confidenceLevel.toLowerCase()} probability of success (${successScoring.overallScore}/10) based on strategic analysis. Key factors: ${riskAssessment.overallRiskLevel} technical risk, ${strategicAnalysis.strategicImportance.toLowerCase()} strategic importance.`,
+    riskRegister: riskAssessment.technicalDebtRisks.slice(0, 5).map((risk, i) => `${i + 1}. ${risk}`),
+    architectureRecommendations: [
+      "Conduct architectural spike for high-risk areas",
+      "Define clear component boundaries and interfaces",
+      "Establish technology evaluation criteria",
+      "Plan for scalability from the start"
+    ],
+    successProbability: `${successScoring.overallScore}/10 (${successScoring.confidenceLevel} confidence)`,
+    criticalPathItems: [
+      "Finalize stakeholder alignment",
+      "Complete detailed requirements analysis",
+      "Address highest risk architectural decisions",
+      "Secure necessary resources and approvals"
+    ],
+    nextSteps: [
+      "Review strategic analysis with stakeholders",
+      "Address critical risk areas before proceeding",
+      "Develop detailed project plan with milestones",
+      "Establish governance and communication plan",
+      "Begin execution with regular strategic checkpoints"
+    ]
+  };
+}
+
+async function presentSentinelResults(report, tools) {
+  const { ask_followup_question } = tools;
+  
+  console.log("");
+  console.log("=".repeat(70));
+  console.log("🎯 PROJECT SENTINEL ANALYSIS COMPLETE");
+  console.log("=".repeat(70));
+  console.log("");
+  
+  console.log(`Project: ${report.projectInfo.name}`);
+  console.log(`Description: ${report.projectInfo.description.substring(0, 100)}...`);
+  console.log("");
+  
+  console.log("📋 Executive Summary:");
+  console.log("-------------------");
+  console.log(`  ${report.summary.executiveSummary}`);
+  console.log("");
+  
+  console.log("⚠️  Top 5 Risk Register:");
+  console.log("----------------------");
+  report.summary.riskRegister.forEach(risk => {
+    console.log(`  • ${risk}`);
+  });
+  console.log("");
+  
+  console.log("🏗️  Architecture Recommendations:");
+  console.log("------------------------------");
+  report.summary.architectureRecommendations.forEach(rec => {
+    console.log(`  • ${rec}`);
+  });
+  console.log("");
+  
+  console.log("📊 Success Probability:");
+  console.log("---------------------");
+  console.log(`  • Score: ${report.summary.successProbability}`);
+  console.log(`  • Technical Feasibility: ${report.successScoring.technicalFeasibility}/10`);
+  console.log(`  • Resource Availability: ${report.successScoring.resourceAvailability}/10`);
+  console.log(`  • Timeline Realism: ${report.successScoring.timelineRealism}/10`);
+  console.log(`  • Confidence Level: ${report.successScoring.confidenceLevel}`);
+  console.log("");
+  
+  console.log("🔑 Critical Path Items (must-solve before proceeding):");
+  console.log("-----------------------------------------------------");
+  report.summary.criticalPathItems.forEach(item => {
+    console.log(`  • ${item}`);
+  });
+  console.log("");
+  
+  console.log("💡 Critical Success Factors:");
+  console.log("--------------------------");
+  report.successScoring.criticalSuccessFactors.slice(0, 3).forEach(factor => {
+    console.log(`  • ${factor}`);
+  });
+  console.log("");
+  
+  console.log("🚨 Potential Failure Points:");
+  console.log("--------------------------");
+  report.successScoring.potentialFailurePoints.slice(0, 3).forEach(point => {
+    console.log(`  • ${point}`);
+  });
+  console.log("");
+  
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(70));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this strategic analysis?",
+    options: ["✅ Excellent - Comprehensive strategic insights", "⚠️  Good - Solid analysis with actionable recommendations", "❌ Needs improvement - Significant gaps in strategic assessment"]
+  });
+  
+  console.log("");
+  console.log("🎯 Project Sentinel analysis complete!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Strategic context analyzed with stakeholder implications");
+  console.log("  2. Architectural risks assessed and mitigation strategies identified");
+  console.log("  3. Implementation feasibility reviewed with realistic timelines");
+  console.log("  4. Success probability scored with confidence intervals");
+  console.log("  5. Critical path items identified for project success");
+  console.log("");
+  console.log("Project Sentinel principle applied: No blind execution - analyze projects with strategic foresight before writing code, identifying risks, opportunities, and implications.");
+  console.log("");
+  
+  // === Write Sentinel report to gsd/logs/ ===
+  const now = new Date();
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const successScore = report.successScoring?.overallSuccessProbability || 'N/A';
+  try {
+    await write_to_file({
+      path: `gsd/logs/sentinel-${dateStr}.md`,
+      content: `# Project Sentinel Report\nDate: ${now.toISOString()}\nProject: ${report.projectContext?.projectName || gsdProject || 'Unknown'}\n\n## Success Probability\n${successScore}\n\n## Critical Path\n${(report.summary?.criticalPathItems || []).map(i => `- ${i}`).join('\n')}\n\n## Critical Success Factors\n${(report.successScoring?.criticalSuccessFactors || []).map(f => `- ${f}`).join('\n')}\n\n## Potential Failure Points\n${(report.successScoring?.potentialFailurePoints || []).map(p => `- ${p}`).join('\n')}\n`
+    });
+    console.log(`   ✅ Sentinel report written to gsd/logs/sentinel-${dateStr}.md`);
+  } catch (e) { /* ok */ }
+
+  // === Summarize for handoff ===
+  try {
+    await summarize_task({
+      summary: `Project Sentinel complete. Success probability: ${successScore}. Report in gsd/logs/sentinel-${dateStr}.md.`
+    });
+  } catch (e) { /* ok */ }
+
+  // === Propose new_task for plan phase ===
+  try {
+    await new_task({
+      task: `# Project Sentinel Handoff\n\nStrategic analysis complete.\nSuccess probability: ${successScore}\nReport: gsd/logs/sentinel-${dateStr}.md\n\nNext: Load gsd/activeContext.md, then run /gsd-plan-phase with the Sentinel findings in context.`
+    });
+    console.log("   ✅ Plan phase task opened");
+  } catch (e) {
+    console.log("   → Manually run /gsd-plan-phase using the Sentinel findings as context");
+  }
+
+  return {
+    success: true,
+    message: "Project Sentinel complete. Strategic analysis with risk assessment and success probability scoring delivered.",
+    data: report,
+    nextSteps: [
+      "Review strategic analysis with stakeholders",
+      "Address critical risk areas identified",
+      "Develop detailed project plan based on feasibility assessment",
+      "Proceed with execution using GSD methodology"
+    ]
+  };
+}

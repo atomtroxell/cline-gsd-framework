@@ -1,0 +1,996 @@
+module.exports = {
+  name: "schema-first-api-builder",
+  description: "API development starting with comprehensive schema design from the Essential Prompts Collection. Replicates the Schema-First API Builder pattern for designing and implementing APIs with schema-first methodology.",
+  category: "other",
+  tags: ["deployment"],
+  version: "1.0.0",
+
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    // === BOOT SEQUENCE: Restore context ===
+    try {
+      const ctx = await read_file({ path: "gsd/activeContext.md" });
+      console.log("📂 Restored GSD context from gsd/activeContext.md");
+    } catch (e) { /* No GSD context yet, starting fresh */ }
+    try {
+      const symbols = await list_code_definition_names({ path: "src" });
+      console.log("🗺️  Mapped codebase symbol index");
+    } catch (e) {
+      try { await list_code_definition_names({ path: "." }); } catch (e2) { /* ok */ }
+    }
+    // ======================================
+
+    console.log("🚀 Schema-First API Builder Workflow");
+    console.log("====================================");
+    console.log("");
+    console.log("**You are operating in Schema-First API Builder mode, applying the Essential Prompts Collection patterns.**");
+    console.log("");
+
+    try {
+      // Phase 1: API Requirements Gathering
+      console.log("📋 Phase 1: API Requirements Gathering");
+      console.log("--------------------------------------");
+
+      const apiPurpose = await ask_followup_question({
+        question: "What API needs to be designed and built?",
+        options: []
+      });
+
+      const apiStyle = await ask_followup_question({
+        question: "API style:",
+        options: ["REST / OpenAPI", "GraphQL", "gRPC / Protobuf", "tRPC", "Other"]
+      });
+
+      const consumers = await ask_followup_question({
+        question: "Who are the API consumers?",
+        options: ["Internal frontend only", "Mobile clients", "Third-party developers", "Microservices", "Multiple consumer types"]
+      });
+
+      const authRequirements = await ask_followup_question({
+        question: "Authentication and authorization requirements:",
+        options: ["JWT / Bearer tokens", "API Keys", "OAuth 2.0", "No auth needed", "Other"]
+      });
+
+      const scaleRequirements = await ask_followup_question({
+        question: "Performance and scalability expectations (optional):",
+        options: []
+      });
+
+      console.log("");
+      console.log("✅ API requirements collected");
+      console.log("");
+
+      // Phase 2: Domain Modeling & Schema Design
+      console.log("🏗️  Phase 2: Domain Modeling & Schema Design");
+      console.log("-------------------------------------------");
+      console.log("Analyzing domain and designing comprehensive schema contract...");
+
+      const domainModel = await analyzeDomain({
+        apiPurpose,
+        apiStyle,
+        consumers,
+        authRequirements,
+        scaleRequirements
+      }, tools);
+
+      const schemaDesign = await designApiSchema(domainModel, tools);
+      const contractSpec = await generateContractSpecification(schemaDesign, apiStyle, tools);
+
+      console.log("✅ Domain modeling and schema design complete");
+      console.log("");
+
+      // Phase 3: Type Generation & Validation Rules
+      console.log("📝 Phase 3: Type Generation & Validation Rules");
+      console.log("----------------------------------------------");
+
+      const generatedTypes = await generateTypesAndValidation(schemaDesign, tools);
+      const errorContracts = await designErrorContracts(schemaDesign, tools);
+
+      console.log("✅ Type generation and validation rules complete");
+      console.log("");
+
+      // Phase 4: Implementation & Testing
+      console.log("🔧 Phase 4: Implementation & Testing");
+      console.log("------------------------------------");
+
+      const implementationPlan = await buildImplementationPlan(schemaDesign, generatedTypes, tools);
+      const testingSuite = await designTestingSuite(schemaDesign, errorContracts, tools);
+
+      console.log("✅ Implementation plan and testing suite complete");
+      console.log("");
+
+      // Phase 5: Present Complete API Builder Results
+      console.log("📊 Phase 5: Present Complete Schema-First API Builder Results");
+      console.log("------------------------------------------------------------");
+
+      const completeReport = {
+        apiInfo: {
+          purpose: apiPurpose,
+          style: apiStyle,
+          consumers,
+          auth: authRequirements,
+          scale: scaleRequirements || "Standard"
+        },
+        domainModel,
+        schemaDesign,
+        contractSpec,
+        generatedTypes,
+        errorContracts,
+        implementationPlan,
+        testingSuite,
+        summary: createApiBuilderSummary(schemaDesign, contractSpec, implementationPlan)
+      };
+
+      return presentApiBuilderResults(completeReport, tools);
+
+    } catch (error) {
+      console.error("❌ Schema-First API Builder failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+
+      return {
+        success: false,
+        message: `Schema-First API Builder failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeDomain(params, tools) {
+  const { apiPurpose, apiStyle, consumers, authRequirements, scaleRequirements } = params;
+
+  console.log("   • Analyzing domain and entities...");
+
+  const domain = {
+    purpose: apiPurpose,
+    style: apiStyle,
+    consumers,
+    auth: authRequirements,
+    entities: [],
+    relationships: [],
+    operations: [],
+    businessRules: [],
+    technologyRecommendations: []
+  };
+
+  // Infer core entities from purpose description
+  const purposeText = apiPurpose.toLowerCase();
+
+  if (purposeText.includes('user') || purposeText.includes('auth') || purposeText.includes('account')) {
+    domain.entities.push({ name: "User", fields: ["id", "email", "name", "role", "createdAt", "updatedAt"], isCore: true });
+    domain.relationships.push("User -> many Resources");
+  }
+
+  if (purposeText.includes('product') || purposeText.includes('item') || purposeText.includes('catalog')) {
+    domain.entities.push({ name: "Product", fields: ["id", "name", "description", "price", "category", "status"], isCore: true });
+    domain.entities.push({ name: "Category", fields: ["id", "name", "slug", "parentId"], isCore: false });
+    domain.relationships.push("Product belongs to Category");
+  }
+
+  if (purposeText.includes('order') || purposeText.includes('purchase') || purposeText.includes('payment')) {
+    domain.entities.push({ name: "Order", fields: ["id", "userId", "status", "total", "items", "createdAt"], isCore: true });
+    domain.entities.push({ name: "OrderItem", fields: ["id", "orderId", "productId", "quantity", "unitPrice"], isCore: false });
+    domain.relationships.push("Order has many OrderItems");
+  }
+
+  // If no specific entities detected, create generic core entities
+  if (domain.entities.length === 0) {
+    domain.entities.push(
+      { name: "Resource", fields: ["id", "name", "description", "metadata", "status", "createdAt", "updatedAt"], isCore: true },
+      { name: "User", fields: ["id", "email", "name", "role", "createdAt"], isCore: true }
+    );
+    domain.relationships.push("User owns many Resources");
+  }
+
+  // Standard business rules
+  domain.businessRules = [
+    "All resources require authentication unless explicitly public",
+    "Pagination required for all list endpoints",
+    "Soft delete preferred over hard delete for auditing",
+    "Timestamps (createdAt, updatedAt) on all entities",
+    "IDs should be UUIDs or opaque strings (not sequential integers)"
+  ];
+
+  // Auth-specific rules
+  if (authRequirements.includes("JWT")) {
+    domain.businessRules.push("JWT tokens expire after 1 hour; refresh tokens valid for 30 days");
+    domain.technologyRecommendations.push("jsonwebtoken library for JWT handling");
+  }
+  if (authRequirements.includes("API Keys")) {
+    domain.businessRules.push("API keys must be hashed at rest, displayed once at creation");
+    domain.technologyRecommendations.push("Prefix API keys with env identifier (e.g. sk_live_, sk_test_)");
+  }
+
+  // Scale-specific recommendations
+  if (scaleRequirements && (scaleRequirements.toLowerCase().includes('high') || scaleRequirements.toLowerCase().includes('scale'))) {
+    domain.technologyRecommendations.push("Redis for caching and rate limiting");
+    domain.technologyRecommendations.push("Database connection pooling");
+    domain.technologyRecommendations.push("Horizontal scaling with stateless design");
+  }
+
+  // API-style operations
+  switch (apiStyle) {
+    case "REST / OpenAPI":
+      domain.operations = ["GET (list)", "GET (single)", "POST (create)", "PUT/PATCH (update)", "DELETE"];
+      break;
+    case "GraphQL":
+      domain.operations = ["Query", "Mutation", "Subscription"];
+      domain.technologyRecommendations.push("DataLoader for N+1 prevention");
+      domain.technologyRecommendations.push("Apollo Server or Yoga");
+      break;
+    case "gRPC / Protobuf":
+      domain.operations = ["Unary RPC", "Server streaming", "Client streaming", "Bidirectional streaming"];
+      domain.technologyRecommendations.push("Protobuf for schema definition");
+      domain.technologyRecommendations.push("grpc-js for Node.js implementation");
+      break;
+    default:
+      domain.operations = ["Read", "Write", "Delete", "List"];
+  }
+
+  return domain;
+}
+
+async function designApiSchema(domainModel, tools) {
+  console.log("   • Designing API schema and contracts...");
+
+  const schema = {
+    apiStyle: domainModel.style,
+    baseUrl: "/api/v1",
+    entities: domainModel.entities,
+    endpoints: [],
+    queryPatterns: [],
+    mutationPatterns: [],
+    paginationStrategy: "cursor-based",
+    filteringStrategy: "query-params",
+    sortingStrategy: "sort_by + sort_order params",
+    versioningStrategy: "URL prefix (v1, v2...)"
+  };
+
+  // Generate endpoints for each core entity
+  domainModel.entities.filter(e => e.isCore).forEach(entity => {
+    const resource = entity.name.toLowerCase() + 's';
+
+    if (domainModel.style === "REST / OpenAPI") {
+      schema.endpoints.push(
+        {
+          method: "GET",
+          path: `${schema.baseUrl}/${resource}`,
+          description: `List ${entity.name} resources with pagination and filtering`,
+          queryParams: ["page", "per_page", "sort_by", "sort_order", "filter[status]"],
+          response: `{ data: ${entity.name}[], meta: PaginationMeta }`
+        },
+        {
+          method: "GET",
+          path: `${schema.baseUrl}/${resource}/:id`,
+          description: `Get single ${entity.name} by ID`,
+          response: `{ data: ${entity.name} }`
+        },
+        {
+          method: "POST",
+          path: `${schema.baseUrl}/${resource}`,
+          description: `Create new ${entity.name}`,
+          body: `Create${entity.name}Input`,
+          response: `{ data: ${entity.name} }`,
+          statusCode: 201
+        },
+        {
+          method: "PATCH",
+          path: `${schema.baseUrl}/${resource}/:id`,
+          description: `Partially update ${entity.name}`,
+          body: `Update${entity.name}Input`,
+          response: `{ data: ${entity.name} }`
+        },
+        {
+          method: "DELETE",
+          path: `${schema.baseUrl}/${resource}/:id`,
+          description: `Soft delete ${entity.name}`,
+          response: `204 No Content`
+        }
+      );
+    } else if (domainModel.style === "GraphQL") {
+      schema.queryPatterns.push(
+        { name: `${resource}`, description: `List ${entity.name}s with pagination`, args: ["first", "after", "filter", "orderBy"] },
+        { name: entity.name.toLowerCase(), description: `Get single ${entity.name} by ID`, args: ["id"] }
+      );
+      schema.mutationPatterns.push(
+        { name: `create${entity.name}`, description: `Create ${entity.name}`, input: `Create${entity.name}Input` },
+        { name: `update${entity.name}`, description: `Update ${entity.name}`, input: `Update${entity.name}Input` },
+        { name: `delete${entity.name}`, description: `Delete ${entity.name}`, args: ["id"] }
+      );
+    }
+  });
+
+  // Auth endpoints for REST
+  if (domainModel.style === "REST / OpenAPI" && domainModel.auth !== "No auth needed") {
+    schema.endpoints.unshift(
+      { method: "POST", path: "/auth/login", description: "Authenticate and get token", body: "LoginInput", response: "{ token, refreshToken, user }" },
+      { method: "POST", path: "/auth/refresh", description: "Refresh access token", body: "{ refreshToken }", response: "{ token }" },
+      { method: "POST", path: "/auth/logout", description: "Invalidate token", response: "204 No Content" }
+    );
+  }
+
+  return schema;
+}
+
+async function generateContractSpecification(schemaDesign, apiStyle, tools) {
+  const { write_to_file, execute_command } = tools;
+
+  console.log("   • Generating contract specification files...");
+
+  const spec = {
+    format: "",
+    files: [],
+    schemaDefinitions: [],
+    validationRules: []
+  };
+
+  try {
+    await execute_command({ command: "mkdir -p .api-schema/contracts .api-schema/types", requires_approval: false });
+  } catch (e) {
+    // Directory may already exist
+  }
+
+  if (apiStyle === "REST / OpenAPI") {
+    spec.format = "OpenAPI 3.1";
+
+    const openApiSpec = {
+      openapi: "3.1.0",
+      info: {
+        title: "API",
+        version: "1.0.0",
+        description: "Generated by Schema-First API Builder"
+      },
+      servers: [{ url: "https://api.example.com", description: "Production" }],
+      security: [{ bearerAuth: [] }],
+      components: {
+        securitySchemes: {
+          bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" }
+        },
+        schemas: {}
+      },
+      paths: {}
+    };
+
+    // Add entity schemas
+    schemaDesign.entities.forEach(entity => {
+      openApiSpec.components.schemas[entity.name] = {
+        type: "object",
+        required: entity.fields.filter(f => !f.includes("?") && f !== "updatedAt"),
+        properties: entity.fields.reduce((acc, field) => {
+          const typeMap = {
+            id: { type: "string", format: "uuid" },
+            email: { type: "string", format: "email" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+            price: { type: "number", format: "float", minimum: 0 },
+            quantity: { type: "integer", minimum: 0 },
+            status: { type: "string", enum: ["active", "inactive", "deleted"] }
+          };
+          acc[field] = typeMap[field] || { type: "string" };
+          return acc;
+        }, {})
+      };
+    });
+
+    // Add PaginationMeta schema
+    openApiSpec.components.schemas["PaginationMeta"] = {
+      type: "object",
+      properties: {
+        total: { type: "integer" },
+        page: { type: "integer" },
+        per_page: { type: "integer" },
+        total_pages: { type: "integer" },
+        has_next: { type: "boolean" },
+        has_prev: { type: "boolean" }
+      }
+    };
+
+    // Add ErrorResponse schema
+    openApiSpec.components.schemas["ErrorResponse"] = {
+      type: "object",
+      required: ["error"],
+      properties: {
+        error: {
+          type: "object",
+          required: ["code", "message"],
+          properties: {
+            code: { type: "string" },
+            message: { type: "string" },
+            details: { type: "object" }
+          }
+        }
+      }
+    };
+
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.api-schema\\contracts\\openapi.json",
+        content: JSON.stringify(openApiSpec, null, 2)
+      });
+      spec.files.push(".api-schema/contracts/openapi.json");
+    } catch (e) {
+      spec.files.push("(openapi.json - could not write to disk)");
+    }
+
+  } else if (apiStyle === "GraphQL") {
+    spec.format = "GraphQL SDL";
+
+    const coreTypes = schemaDesign.entities.map(entity => `
+type ${entity.name} {
+  ${entity.fields.map(f => {
+    const typeMap = { id: "ID!", email: "String!", createdAt: "DateTime!", updatedAt: "DateTime", price: "Float", quantity: "Int", status: "String" };
+    return `${f}: ${typeMap[f] || "String"}`;
+  }).join("\n  ")}
+}
+
+input Create${entity.name}Input {
+  ${entity.fields.filter(f => !["id", "createdAt", "updatedAt"].includes(f)).map(f => `${f}: String`).join("\n  ")}
+}
+
+input Update${entity.name}Input {
+  ${entity.fields.filter(f => !["id", "createdAt", "updatedAt"].includes(f)).map(f => `${f}: String`).join("\n  ")}
+}`).join("\n");
+
+    const queryFields = schemaDesign.queryPatterns.map(q =>
+      `  ${q.name}(${q.args.map(a => `${a}: String`).join(", ")}): [${q.name.charAt(0).toUpperCase() + q.name.slice(1)}]`
+    ).join("\n");
+
+    const mutationFields = schemaDesign.mutationPatterns.map(m =>
+      `  ${m.name}(input: ${m.input || "String"}): ${m.name.replace(/^(create|update|delete)/, '').charAt(0).toUpperCase() + m.name.replace(/^(create|update|delete)/, '').slice(1)}`
+    ).join("\n");
+
+    const graphqlSchema = `scalar DateTime
+
+${coreTypes}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Query {
+${queryFields}
+}
+
+type Mutation {
+${mutationFields}
+}
+`;
+
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.api-schema\\contracts\\schema.graphql",
+        content: graphqlSchema
+      });
+      spec.files.push(".api-schema/contracts/schema.graphql");
+    } catch (e) {
+      spec.files.push("(schema.graphql - could not write to disk)");
+    }
+  }
+
+  spec.validationRules = [
+    "All IDs validated as proper format before processing",
+    "Required fields enforced at schema level",
+    "Email fields validated against RFC 5322",
+    "Numeric fields validated for range and type",
+    "Enum fields restricted to defined values only",
+    "Request body size limited (default: 1MB)"
+  ];
+
+  return spec;
+}
+
+async function generateTypesAndValidation(schemaDesign, tools) {
+  const { write_to_file } = tools;
+
+  console.log("   • Generating TypeScript types and validation schemas...");
+
+  const types = {
+    files: [],
+    typeDefinitions: [],
+    validationLibrary: "zod"
+  };
+
+  // Generate TypeScript interfaces
+  const tsTypes = schemaDesign.entities.map(entity => {
+    const typeMap = {
+      id: "string",
+      email: "string",
+      createdAt: "Date",
+      updatedAt: "Date | null",
+      price: "number",
+      quantity: "number",
+      status: "'active' | 'inactive' | 'deleted'"
+    };
+
+    const fields = entity.fields.map(f => `  ${f}: ${typeMap[f] || "string"};`).join("\n");
+    const createFields = entity.fields
+      .filter(f => !["id", "createdAt", "updatedAt"].includes(f))
+      .map(f => `  ${f}: ${typeMap[f] || "string"};`)
+      .join("\n");
+
+    return `export interface ${entity.name} {\n${fields}\n}\n\nexport type Create${entity.name}Input = {\n${createFields}\n}\n\nexport type Update${entity.name}Input = Partial<Create${entity.name}Input>`;
+  }).join("\n\n");
+
+  const fullTsContent = `// Auto-generated by Schema-First API Builder
+// DO NOT EDIT MANUALLY - regenerate from schema
+
+${tsTypes}
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  per_page: number;
+  total_pages: number;
+  has_next: boolean;
+  has_prev: boolean;
+}
+
+export interface ApiResponse<T> {
+  data: T;
+  meta?: PaginationMeta;
+}
+
+export interface ApiError {
+  error: {
+    code: string;
+    message: string;
+    details?: Record<string, unknown>;
+  };
+}
+`;
+
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\.api-schema\\types\\index.ts",
+      content: fullTsContent
+    });
+    types.files.push(".api-schema/types/index.ts");
+    types.typeDefinitions.push("TypeScript interfaces for all entities");
+    types.typeDefinitions.push("Generic ApiResponse<T> wrapper type");
+    types.typeDefinitions.push("PaginationMeta type");
+    types.typeDefinitions.push("ApiError type");
+  } catch (e) {
+    types.files.push("(index.ts - could not write to disk)");
+  }
+
+  // Generate Zod validation schemas
+  const zodSchemas = schemaDesign.entities.map(entity => {
+    const zodTypeMap = {
+      id: "z.string().uuid()",
+      email: "z.string().email()",
+      createdAt: "z.coerce.date()",
+      updatedAt: "z.coerce.date().nullable()",
+      price: "z.number().nonnegative()",
+      quantity: "z.number().int().nonnegative()",
+      status: "z.enum(['active', 'inactive', 'deleted'])"
+    };
+
+    const fields = entity.fields.map(f => `  ${f}: ${zodTypeMap[f] || "z.string().min(1)"}`).join(",\n");
+    const createFields = entity.fields
+      .filter(f => !["id", "createdAt", "updatedAt"].includes(f))
+      .map(f => `  ${f}: ${zodTypeMap[f] || "z.string().min(1)"}`)
+      .join(",\n");
+
+    return `export const ${entity.name}Schema = z.object({\n${fields}\n});\n\nexport const Create${entity.name}Schema = z.object({\n${createFields}\n});\n\nexport const Update${entity.name}Schema = Create${entity.name}Schema.partial();`;
+  }).join("\n\n");
+
+  const zodContent = `// Auto-generated Zod validation schemas
+// DO NOT EDIT MANUALLY - regenerate from schema
+import { z } from "zod";
+
+${zodSchemas}
+
+export const PaginationQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  per_page: z.coerce.number().int().positive().max(100).default(20),
+  sort_by: z.string().optional(),
+  sort_order: z.enum(["asc", "desc"]).default("asc")
+});
+`;
+
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\.api-schema\\types\\validation.ts",
+      content: zodContent
+    });
+    types.files.push(".api-schema/types/validation.ts");
+    types.typeDefinitions.push("Zod validation schemas for all entities");
+    types.typeDefinitions.push("Pagination query validation schema");
+  } catch (e) {
+    types.files.push("(validation.ts - could not write to disk)");
+  }
+
+  return types;
+}
+
+async function designErrorContracts(schemaDesign, tools) {
+  console.log("   • Designing error contracts...");
+
+  const errorContracts = {
+    errorCodes: [],
+    httpStatusMapping: {},
+    errorResponseFormat: "{ error: { code, message, details? } }"
+  };
+
+  // Standard error codes
+  errorContracts.errorCodes = [
+    { code: "VALIDATION_ERROR", status: 400, description: "Request body or params failed validation" },
+    { code: "UNAUTHORIZED", status: 401, description: "Missing or invalid authentication token" },
+    { code: "FORBIDDEN", status: 403, description: "Authenticated but not authorized for this action" },
+    { code: "NOT_FOUND", status: 404, description: "Requested resource does not exist" },
+    { code: "CONFLICT", status: 409, description: "Resource already exists (e.g. duplicate email)" },
+    { code: "RATE_LIMITED", status: 429, description: "Too many requests - rate limit exceeded" },
+    { code: "INTERNAL_ERROR", status: 500, description: "Unexpected server error" }
+  ];
+
+  errorContracts.httpStatusMapping = {
+    "200": "Success with body",
+    "201": "Resource created",
+    "204": "Success with no body (delete, logout)",
+    "400": "Client error - invalid request",
+    "401": "Authentication required",
+    "403": "Insufficient permissions",
+    "404": "Resource not found",
+    "409": "Conflict with existing data",
+    "422": "Unprocessable entity (business rule violation)",
+    "429": "Rate limit exceeded",
+    "500": "Internal server error"
+  };
+
+  return errorContracts;
+}
+
+async function buildImplementationPlan(schemaDesign, generatedTypes, tools) {
+  console.log("   • Building implementation plan...");
+
+  const plan = {
+    layers: [],
+    fileStructure: [],
+    implementationOrder: [],
+    estimatedTimeline: "1-2 weeks for full implementation"
+  };
+
+  plan.layers = [
+    {
+      layer: "Schema & Types",
+      description: "Already generated - OpenAPI spec, TypeScript interfaces, Zod schemas",
+      status: "Complete",
+      files: generatedTypes.files
+    },
+    {
+      layer: "Data Access Layer",
+      description: "Database models, migrations, repository pattern",
+      status: "Next",
+      files: ["src/models/", "src/repositories/", "src/migrations/"]
+    },
+    {
+      layer: "Service Layer",
+      description: "Business logic, validation, authorization",
+      status: "Pending",
+      files: ["src/services/"]
+    },
+    {
+      layer: "Controller / Resolver Layer",
+      description: "Route handlers or GraphQL resolvers, request parsing",
+      status: "Pending",
+      files: ["src/controllers/" + (schemaDesign.apiStyle === "GraphQL" ? "" : "or src/resolvers/")]
+    },
+    {
+      layer: "Middleware",
+      description: "Auth, rate limiting, logging, error handling",
+      status: "Pending",
+      files: ["src/middleware/"]
+    },
+    {
+      layer: "Tests",
+      description: "Contract tests, integration tests, unit tests",
+      status: "Pending",
+      files: ["tests/"]
+    }
+  ];
+
+  plan.fileStructure = [
+    "src/",
+    "  models/           # Database entities",
+    "  repositories/     # Data access patterns",
+    "  services/         # Business logic",
+    "  controllers/      # Request handlers",
+    "  middleware/        # Auth, logging, rate limiting",
+    "  schemas/          # Zod validation schemas (from generated)",
+    "  types/            # TypeScript types (from generated)",
+    "  config/           # App configuration",
+    "  utils/            # Shared utilities",
+    "tests/",
+    "  unit/",
+    "  integration/",
+    "  contract/         # Schema contract compliance tests",
+    ".api-schema/",
+    "  contracts/        # OpenAPI or GraphQL SDL files",
+    "  types/            # Generated TypeScript and Zod schemas"
+  ];
+
+  plan.implementationOrder = [
+    "1. Set up project structure and dependencies",
+    "2. Configure database connection and ORM",
+    "3. Implement data models and run migrations",
+    "4. Build repository layer (data access)",
+    "5. Implement service layer (business logic)",
+    "6. Build controllers/resolvers against the schema contract",
+    "7. Add authentication and authorization middleware",
+    "8. Add rate limiting and logging",
+    "9. Write contract compliance tests",
+    "10. Write integration tests for all endpoints",
+    "11. Document with examples and integration guides"
+  ];
+
+  return plan;
+}
+
+async function designTestingSuite(schemaDesign, errorContracts, tools) {
+  const { write_to_file } = tools;
+
+  console.log("   • Designing testing suite...");
+
+  const suite = {
+    testTypes: [],
+    contractTests: [],
+    coverageTargets: {}
+  };
+
+  suite.testTypes = [
+    {
+      type: "Contract Tests",
+      purpose: "Verify implementation matches schema specification",
+      tools: "jest + supertest (REST) or graphql-request (GraphQL)",
+      examples: schemaDesign.endpoints.slice(0, 3).map(ep =>
+        `${ep.method} ${ep.path} - verify response shape matches schema`
+      )
+    },
+    {
+      type: "Integration Tests",
+      purpose: "Test full request/response cycle with real database",
+      tools: "jest + test database",
+      examples: [
+        "Create resource -> verify in DB -> fetch -> verify response",
+        "Auth flow: login -> use token -> verify protected resource access",
+        "Pagination: create 25 items -> fetch page 1 -> verify meta"
+      ]
+    },
+    {
+      type: "Unit Tests",
+      purpose: "Test service layer and business logic in isolation",
+      tools: "jest + mocks",
+      examples: [
+        "Service: throws CONFLICT when duplicate email detected",
+        "Service: applies business rule X when status is Y",
+        "Validation: rejects invalid email format"
+      ]
+    },
+    {
+      type: "Error Contract Tests",
+      purpose: "Verify all error codes return correct HTTP status and format",
+      tools: "jest + supertest",
+      examples: errorContracts.errorCodes.slice(0, 3).map(e =>
+        `${e.code}: verify status ${e.status} and error shape`
+      )
+    }
+  ];
+
+  suite.coverageTargets = {
+    contractCompliance: "100% - every endpoint must have a contract test",
+    lineCoverage: "80%+",
+    branchCoverage: "75%+",
+    errorCases: "100% of defined error codes must be tested"
+  };
+
+  // Write testing guide
+  const testingGuide = `# API Testing Guide
+Generated by Schema-First API Builder
+
+## Test Suite Structure
+
+### Contract Tests
+Validate that every endpoint's request/response matches the schema contract.
+
+${suite.testTypes[0].examples.map(ex => `- ${ex}`).join('\n')}
+
+### Integration Tests
+${suite.testTypes[1].examples.map(ex => `- ${ex}`).join('\n')}
+
+### Error Contract Tests
+${suite.testTypes[3].examples.map(ex => `- ${ex}`).join('\n')}
+
+## Coverage Targets
+- Contract compliance: ${suite.coverageTargets.contractCompliance}
+- Line coverage: ${suite.coverageTargets.lineCoverage}
+- Error cases: ${suite.coverageTargets.errorCases}
+
+## Running Tests
+\`\`\`bash
+npm run test:unit        # Unit tests only
+npm run test:integration # Integration tests (requires test DB)
+npm run test:contract    # Contract compliance tests
+npm run test             # All tests
+\`\`\`
+`;
+
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\.api-schema\\TESTING_GUIDE.md",
+      content: testingGuide
+    });
+    suite.testTypes.push({ type: "Testing Guide", purpose: "Written to .api-schema/TESTING_GUIDE.md" });
+  } catch (e) {
+    // Could not write testing guide
+  }
+
+  return suite;
+}
+
+function createApiBuilderSummary(schemaDesign, contractSpec, implementationPlan) {
+  const endpointCount = schemaDesign.endpoints.length;
+  const entityCount = schemaDesign.entities.length;
+  const filesGenerated = contractSpec.files.length;
+
+  return {
+    overallStatus: "✅ Schema-First API Design Complete",
+    apiStyle: schemaDesign.apiStyle,
+    entitiesDesigned: entityCount,
+    endpointsDesigned: endpointCount > 0 ? endpointCount : `${schemaDesign.queryPatterns.length} queries + ${schemaDesign.mutationPatterns.length} mutations`,
+    contractFilesGenerated: filesGenerated,
+    implementationLayersPlanned: implementationPlan.layers.length,
+    nextSteps: [
+      "Review generated schema contracts in .api-schema/contracts/",
+      "Review generated TypeScript types in .api-schema/types/",
+      "Set up project structure per implementation plan",
+      "Implement data models and repositories first",
+      "Build against the contract - never deviate from schema",
+      "Run contract tests to verify compliance"
+    ]
+  };
+}
+
+async function presentApiBuilderResults(report, tools) {
+  const { ask_followup_question } = tools;
+
+  console.log("");
+  console.log("=".repeat(80));
+  console.log("🏗️  SCHEMA-FIRST API BUILDER COMPLETE");
+  console.log("=".repeat(80));
+  console.log("");
+
+  console.log(`API Style: ${report.apiInfo.style}`);
+  console.log(`Purpose: ${report.apiInfo.purpose.substring(0, 100)}`);
+  console.log(`Consumers: ${report.apiInfo.consumers}`);
+  console.log(`Auth: ${report.apiInfo.auth}`);
+  console.log("");
+
+  console.log("📊 API Design Summary:");
+  console.log("--------------------");
+  console.log(`  • Status: ${report.summary.overallStatus}`);
+  console.log(`  • Entities Designed: ${report.summary.entitiesDesigned}`);
+  console.log(`  • Endpoints/Operations: ${report.summary.endpointsDesigned}`);
+  console.log(`  • Contract Files Generated: ${report.summary.contractFilesGenerated}`);
+  console.log(`  • Implementation Layers: ${report.summary.implementationLayersPlanned}`);
+  console.log("");
+
+  console.log("🗂️  Domain Model:");
+  console.log("---------------");
+  report.domainModel.entities.forEach(entity => {
+    console.log(`  • ${entity.name} (${entity.isCore ? "core" : "supporting"}): ${entity.fields.slice(0, 4).join(", ")}...`);
+  });
+  console.log("");
+
+  if (report.schemaDesign.endpoints.length > 0) {
+    console.log("🔗 API Contract (Sample Endpoints):");
+    console.log("---------------------------------");
+    report.schemaDesign.endpoints.slice(0, 5).forEach(ep => {
+      console.log(`  • ${ep.method} ${ep.path} - ${ep.description}`);
+    });
+    if (report.schemaDesign.endpoints.length > 5) {
+      console.log(`  • ...and ${report.schemaDesign.endpoints.length - 5} more endpoints`);
+    }
+    console.log("");
+  }
+
+  console.log("📁 Generated Files:");
+  console.log("-----------------");
+  [...report.contractSpec.files, ...report.generatedTypes.files].forEach(file => {
+    console.log(`  • ${file}`);
+  });
+  console.log("");
+
+  console.log("🔧 Implementation Plan:");
+  console.log("---------------------");
+  report.implementationPlan.layers.forEach(layer => {
+    console.log(`  • ${layer.layer}: ${layer.status}`);
+  });
+  console.log("");
+
+  console.log("❌ Error Contracts:");
+  console.log("-----------------");
+  report.errorContracts.errorCodes.slice(0, 4).forEach(e => {
+    console.log(`  • ${e.status} ${e.code}: ${e.description}`);
+  });
+  console.log("");
+
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+
+  console.log("=".repeat(80));
+  console.log("");
+
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this schema-first API design?",
+    options: [
+      "✅ Excellent - Comprehensive contract-first design ready for implementation",
+      "⚠️  Good - Solid design with some areas to refine",
+      "❌ Needs improvement - Significant gaps in API design"
+    ]
+  });
+
+  console.log("");
+  console.log("🎯 Schema-First API Builder complete!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Domain analyzed and entities identified with relationships");
+  console.log("  2. API contract designed with complete endpoint specifications");
+  console.log("  3. OpenAPI/GraphQL schema files generated");
+  console.log("  4. TypeScript types and Zod validation schemas generated");
+  console.log("  5. Error contracts defined with HTTP status mapping");
+  console.log("  6. Implementation plan created with clear layer order");
+  console.log("  7. Testing strategy designed with contract compliance focus");
+  console.log("");
+  console.log("Schema-First principle applied: The schema is the single source of truth. Never write an endpoint before defining its contract.");
+  console.log("");
+
+  // Write phase log
+  const dateStr = new Date().toISOString().split('T')[0];
+  await write_to_file({
+    path: `gsd/logs/schema-first-api-builder-${dateStr}.md`,
+    content: `# Schema-First API Builder Log\n**Date:** ${dateStr}\n**API Style:** ${report.apiStyle || 'N/A'}\n**Endpoints:** ${report.endpoints?.length || 0}\n**Feedback:** ${feedback.answer || 'N/A'}\n\n## Summary\nSchema-first API design complete. Schema files and TypeScript types generated.\n`
+  });
+
+  // Create audit trail and hand off to Execute phase
+  await summarize_task({
+    summary: `Schema-First API Builder complete. API contract designed with ${report.endpoints?.length || 0} endpoints. Schema files and TypeScript types generated. Ready for implementation via /gsd-execute-phase.`
+  });
+
+  if (feedback.answer && !feedback.answer.includes("Needs improvement")) {
+    await new_task({
+      task: `Schema-First API Builder has completed the API contract design. Continue by running /gsd-execute-phase to implement the API.
+
+CONTEXT:
+- API schema files generated in .api-schema/contracts/
+- TypeScript types generated in .api-schema/types/
+- Implementation plan available in schema builder log
+
+IMMEDIATE ACTION:
+Read gsd/activeContext.md to restore context, then run /gsd-execute-phase to begin implementing the API contract.`
+    });
+  }
+
+  return {
+    success: true,
+    message: "Schema-First API Builder complete. API contract designed with generated types and implementation plan.",
+    data: report,
+    nextSteps: [
+      "Review .api-schema/contracts/ for generated schema files",
+      "Review .api-schema/types/ for TypeScript and Zod types",
+      "Follow implementation order in the plan",
+      "Use /gsd-execute-phase to implement the API contract"
+    ]
+  };
+}

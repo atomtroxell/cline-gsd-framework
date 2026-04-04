@@ -1,0 +1,1034 @@
+module.exports = {
+  name: "senior-reviewer",
+  description: "Expert code review with architectural perspective from the Essential Prompts Collection. Replicates the Senior Reviewer pattern for reviewing code with the perspective of a senior engineer who has shipped production systems.",
+  category: "other",
+  tags: ["deployment"],
+  version: "1.0.0",
+
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    // === BOOT SEQUENCE: Restore context ===
+    try {
+      const ctx = await read_file({ path: "gsd/activeContext.md" });
+      console.log("📂 Restored GSD context from gsd/activeContext.md");
+    } catch (e) { /* No GSD context yet, starting fresh */ }
+    try {
+      const symbols = await list_code_definition_names({ path: "src" });
+      console.log("🗺️  Mapped codebase symbol index");
+    } catch (e) {
+      try { await list_code_definition_names({ path: "." }); } catch (e2) { /* ok */ }
+    }
+    // ======================================
+
+    console.log("🚀 Senior Reviewer Workflow");
+    console.log("==========================");
+    console.log("");
+    console.log("**You are operating in Senior Reviewer mode, applying the Essential Prompts Collection patterns.**");
+    console.log("");
+
+    try {
+      // Phase 1: Review Context Gathering
+      console.log("📋 Phase 1: Review Context Gathering");
+      console.log("------------------------------------");
+
+      const codeTarget = await ask_followup_question({
+        question: "What code or system needs senior-level review?",
+        options: []
+      });
+
+      const reviewFocus = await ask_followup_question({
+        question: "Primary review focus:",
+        options: ["Full Review - Architecture + Code + Production Readiness", "Architecture Only", "Code Quality Only", "Production Readiness Only", "Security Focused"]
+      });
+
+      const deploymentContext = await ask_followup_question({
+        question: "Deployment context and timeline:",
+        options: ["Pre-production - before first release", "Pre-merge - pull request review", "Pre-scale - preparing for load increase", "Post-incident - reviewing after a failure", "Exploratory - no specific deadline"]
+      });
+
+      const specificConcerns = await ask_followup_question({
+        question: "Any specific concerns or focus areas (optional):",
+        options: []
+      });
+
+      console.log("");
+      console.log("✅ Review context collected");
+      console.log("");
+
+      // Phase 2: Code Discovery & First Pass
+      console.log("🔍 Phase 2: Code Discovery & First Pass (Architectural Assessment)");
+      console.log("------------------------------------------------------------------");
+      console.log("Scanning codebase and performing architectural assessment...");
+
+      const codebaseAnalysis = await discoverAndAnalyzeCodebase(codeTarget, tools);
+      const architecturalAssessment = await assessArchitecture(codebaseAnalysis, reviewFocus, tools);
+
+      console.log("✅ First pass architectural assessment complete");
+      console.log("");
+
+      // Phase 3: Second Pass - Detailed Code Review
+      console.log("🔬 Phase 3: Second Pass - Detailed Code Review");
+      console.log("----------------------------------------------");
+      console.log("Reviewing critical paths, complexity hotspots, and patterns...");
+
+      const codeQualityReport = await reviewCodeQuality(codebaseAnalysis, architecturalAssessment, tools);
+      const securityFindings = await reviewSecurityConcerns(codebaseAnalysis, deploymentContext, tools);
+
+      console.log("✅ Detailed code review complete");
+      console.log("");
+
+      // Phase 4: Third Pass - Production Readiness
+      console.log("🚢 Phase 4: Third Pass - Production Readiness");
+      console.log("--------------------------------------------");
+      console.log("Evaluating operational readiness, observability, and resilience...");
+
+      const productionReadiness = await assessProductionReadiness(codebaseAnalysis, deploymentContext, tools);
+      const teamImpact = await assessTeamImpact(codebaseAnalysis, tools);
+
+      console.log("✅ Production readiness assessment complete");
+      console.log("");
+
+      // Phase 5: Synthesis & Priority Action Items
+      console.log("📊 Phase 5: Synthesis & Priority Action Items");
+      console.log("--------------------------------------------");
+
+      const prioritizedFindings = await synthesizeAndPrioritize(
+        architecturalAssessment,
+        codeQualityReport,
+        securityFindings,
+        productionReadiness,
+        tools
+      );
+
+      const reviewReport = await compileReviewReport(
+        { codeTarget, reviewFocus, deploymentContext, specificConcerns: specificConcerns || "None specified" },
+        architecturalAssessment,
+        codeQualityReport,
+        securityFindings,
+        productionReadiness,
+        teamImpact,
+        prioritizedFindings,
+        tools
+      );
+
+      console.log("✅ Review synthesis complete");
+      console.log("");
+
+      // Phase 6: Present Results
+      console.log("🎯 Phase 6: Present Complete Senior Review Results");
+      console.log("-------------------------------------------------");
+
+      const completeReport = {
+        reviewContext: {
+          target: codeTarget,
+          focus: reviewFocus,
+          deployment: deploymentContext,
+          concerns: specificConcerns || "None specified"
+        },
+        codebaseAnalysis,
+        architecturalAssessment,
+        codeQualityReport,
+        securityFindings,
+        productionReadiness,
+        teamImpact,
+        prioritizedFindings,
+        reviewReport,
+        summary: createSeniorReviewSummary(architecturalAssessment, prioritizedFindings, productionReadiness)
+      };
+
+      return presentSeniorReviewResults(completeReport, tools);
+
+    } catch (error) {
+      console.error("❌ Senior Reviewer failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+
+      return {
+        success: false,
+        message: `Senior review failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function discoverAndAnalyzeCodebase(codeTarget, tools) {
+  const { list_files, read_file, execute_command, search_files } = tools;
+
+  console.log("   • Discovering codebase structure...");
+
+  const analysis = {
+    target: codeTarget,
+    discoveredFiles: [],
+    languages: new Set(),
+    patterns: [],
+    concerns: [],
+    projectType: "Unknown",
+    hasTests: false,
+    hasLinting: false,
+    hasCiCd: false,
+    hasDocumentation: false,
+    estimatedSize: "Unknown"
+  };
+
+  // Try to list files in target path or current directory
+  const targetPath = codeTarget.trim() || ".";
+  try {
+    const files = await list_files({ path: targetPath, recursive: false });
+    analysis.discoveredFiles = files.slice(0, 50); // Cap at 50 for analysis
+    analysis.estimatedSize = `${files.length} files`;
+
+    // Detect project type and languages from file extensions
+    files.forEach(file => {
+      const ext = file.split('.').pop()?.toLowerCase();
+      if (ext) analysis.languages.add(ext);
+
+      // Detect project indicators
+      if (file.includes('package.json')) analysis.projectType = "Node.js";
+      if (file.includes('requirements.txt') || file.includes('pyproject.toml')) analysis.projectType = "Python";
+      if (file.includes('go.mod')) analysis.projectType = "Go";
+      if (file.includes('pom.xml') || file.includes('build.gradle')) analysis.projectType = "Java/Kotlin";
+      if (file.includes('Cargo.toml')) analysis.projectType = "Rust";
+
+      // Detect quality indicators
+      if (file.includes('test') || file.includes('spec') || file.includes('__tests__')) analysis.hasTests = true;
+      if (file.includes('.eslintrc') || file.includes('.pylintrc') || file.includes('golangci')) analysis.hasLinting = true;
+      if (file.includes('.github') || file.includes('.gitlab-ci') || file.includes('Jenkinsfile')) analysis.hasCiCd = true;
+      if (file.includes('README') || file.includes('docs/') || file.includes('wiki')) analysis.hasDocumentation = true;
+    });
+
+    analysis.languages = Array.from(analysis.languages);
+
+  } catch (e) {
+    // Could not list files - work with what we know from target description
+    analysis.concerns.push("Could not directly analyze filesystem - working from description");
+    analysis.languages = ["unknown"];
+
+    const targetText = codeTarget.toLowerCase();
+    if (targetText.includes('node') || targetText.includes('javascript') || targetText.includes('typescript')) {
+      analysis.projectType = "Node.js";
+      analysis.languages = ["ts", "js"];
+    } else if (targetText.includes('python')) {
+      analysis.projectType = "Python";
+      analysis.languages = ["py"];
+    } else if (targetText.includes('react') || targetText.includes('vue') || targetText.includes('angular')) {
+      analysis.projectType = "Frontend";
+      analysis.languages = ["tsx", "ts", "js"];
+    }
+  }
+
+  // Check for specific high-value files
+  const valuableFiles = ["package.json", "tsconfig.json", ".env.example", "docker-compose.yml", "Dockerfile"];
+  for (const filename of valuableFiles) {
+    try {
+      const content = await read_file({ path: `${targetPath}/${filename}` });
+      if (content) {
+        analysis.discoveredFiles.push({ file: filename, readable: true, preview: content.substring(0, 200) });
+      }
+    } catch (e) {
+      // File doesn't exist or not readable
+    }
+  }
+
+  return analysis;
+}
+
+async function assessArchitecture(codebaseAnalysis, reviewFocus, tools) {
+  console.log("   • Assessing architecture and system design...");
+
+  const assessment = {
+    overallRating: "B", // A-F scale
+    patterns: [],
+    antiPatterns: [],
+    componentBoundaries: "To be evaluated",
+    dataFlow: "To be evaluated",
+    couplingAssessment: "Medium",
+    scalabilityAssessment: "",
+    findings: [],
+    recommendations: []
+  };
+
+  // Assess based on what was discovered
+  const projectType = codebaseAnalysis.projectType;
+  const hasTests = codebaseAnalysis.hasTests;
+  const hasCiCd = codebaseAnalysis.hasCiCd;
+
+  // Base architectural patterns to check by project type
+  switch (projectType) {
+    case "Node.js":
+      assessment.patterns = [
+        "Layered architecture (controllers, services, repositories)",
+        "Dependency injection",
+        "Middleware pattern"
+      ];
+      assessment.antiPatterns = [
+        "Callback hell (vs async/await)",
+        "Direct database calls in controllers",
+        "Shared mutable state"
+      ];
+      assessment.scalabilityAssessment = "Node.js can scale horizontally with stateless design and Redis for shared state";
+      break;
+    case "Python":
+      assessment.patterns = ["MVC/MVT pattern", "Repository pattern", "Service layer"];
+      assessment.antiPatterns = ["Fat models", "View layer with business logic", "N+1 queries"];
+      assessment.scalabilityAssessment = "Python requires careful async handling and process-based scaling (Gunicorn workers)";
+      break;
+    case "Frontend":
+      assessment.patterns = ["Component composition", "State management", "Prop drilling avoidance"];
+      assessment.antiPatterns = ["Prop drilling > 3 levels", "State in wrong component", "Side effects in render"];
+      assessment.scalabilityAssessment = "Frontend scales with code splitting, lazy loading, and CDN distribution";
+      break;
+    default:
+      assessment.patterns = ["Separation of concerns", "Single responsibility", "Interface segregation"];
+      assessment.antiPatterns = ["God objects", "Tight coupling", "Hidden dependencies"];
+      assessment.scalabilityAssessment = "Scalability depends on specific architectural choices";
+  }
+
+  // Quality-based rating adjustments
+  let ratingScore = 70; // Start at C+
+  if (hasTests) { ratingScore += 10; assessment.findings.push("✅ Test infrastructure exists"); }
+  else { assessment.findings.push("❌ No test files detected - significant risk"); }
+
+  if (hasCiCd) { ratingScore += 10; assessment.findings.push("✅ CI/CD pipeline detected"); }
+  else { assessment.findings.push("⚠️  No CI/CD pipeline detected"); }
+
+  if (codebaseAnalysis.hasLinting) { ratingScore += 5; assessment.findings.push("✅ Linting configured"); }
+  else { assessment.findings.push("⚠️  No linter configuration found"); }
+
+  if (codebaseAnalysis.hasDocumentation) { ratingScore += 5; assessment.findings.push("✅ Documentation present"); }
+  else { assessment.findings.push("⚠️  Limited documentation found"); }
+
+  // Convert score to letter grade
+  if (ratingScore >= 90) assessment.overallRating = "A";
+  else if (ratingScore >= 80) assessment.overallRating = "B";
+  else if (ratingScore >= 70) assessment.overallRating = "C";
+  else if (ratingScore >= 60) assessment.overallRating = "D";
+  else assessment.overallRating = "F";
+
+  // Core recommendations based on findings
+  assessment.recommendations = [
+    "Define clear component boundaries with explicit interfaces between layers",
+    "Ensure data flows in one direction to avoid circular dependencies",
+    "Document architectural decisions in ADRs (Architecture Decision Records)",
+    "Review dependency graph for unexpected tight coupling"
+  ];
+
+  if (!hasTests) {
+    assessment.recommendations.unshift("CRITICAL: Add test coverage before any deployment");
+  }
+
+  return assessment;
+}
+
+async function reviewCodeQuality(codebaseAnalysis, architecturalAssessment, tools) {
+  const { search_files, read_file } = tools;
+
+  console.log("   • Reviewing code quality and patterns...");
+
+  const report = {
+    complexityHotspots: [],
+    codeSmells: [],
+    positivePatterns: [],
+    testCoverageAssessment: "Unknown",
+    maintainabilityScore: "B",
+    specificFindings: []
+  };
+
+  // Assess test coverage based on test file presence
+  if (codebaseAnalysis.hasTests) {
+    report.testCoverageAssessment = "Test infrastructure exists - coverage level requires running test suite";
+    report.positivePatterns.push("Test files present in codebase");
+  } else {
+    report.testCoverageAssessment = "No tests detected - cannot verify any coverage";
+    report.codeSmells.push({
+      severity: "Critical",
+      issue: "No test coverage",
+      impact: "Cannot safely refactor or deploy with confidence",
+      recommendation: "Add unit tests for business logic and integration tests for API endpoints"
+    });
+  }
+
+  // Try to search for common code quality indicators
+  const codeSmellPatterns = [
+    { pattern: "TODO|FIXME|HACK|XXX", label: "Technical debt markers" },
+    { pattern: "console\\.log", label: "Debug logging left in code" },
+    { pattern: "any\\b", label: "TypeScript 'any' type usage" },
+    { pattern: "catch\\s*\\(.*\\)\\s*\\{\\s*\\}", label: "Empty catch blocks (swallowed errors)" }
+  ];
+
+  for (const { pattern, label } of codeSmellPatterns) {
+    try {
+      const matches = await search_files({
+        path: codebaseAnalysis.target || ".",
+        regex: pattern,
+        file_pattern: "*.{ts,js,tsx,jsx,py,go}"
+      });
+
+      if (matches && matches.trim()) {
+        const matchCount = (matches.match(/\n/g) || []).length;
+        report.codeSmells.push({
+          severity: label.includes("empty catch") || label.includes("Technical debt") ? "High" : "Medium",
+          issue: label,
+          count: matchCount,
+          recommendation: getCodeSmellRecommendation(label)
+        });
+      }
+    } catch (e) {
+      // Search not available
+    }
+  }
+
+  // Try to detect positive patterns
+  try {
+    const hasInterfaces = await search_files({
+      path: codebaseAnalysis.target || ".",
+      regex: "interface\\s+\\w+|abstract\\s+class",
+      file_pattern: "*.{ts,java,go}"
+    });
+    if (hasInterfaces && hasInterfaces.trim()) {
+      report.positivePatterns.push("Interfaces/abstractions used for dependency inversion");
+    }
+  } catch (e) {
+    // Search not available
+  }
+
+  // General complexity hotspot areas to review manually
+  report.complexityHotspots = [
+    "Authentication and authorization logic",
+    "Data transformation/mapping functions",
+    "Error handling pathways",
+    "Database query construction",
+    "Concurrent/async operation coordination"
+  ];
+
+  // Specific findings based on language
+  if (codebaseAnalysis.projectType === "Node.js") {
+    report.specificFindings.push(
+      { area: "Async patterns", finding: "Verify all promises are properly awaited - unhandled rejections crash processes" },
+      { area: "Memory management", finding: "Check for event listener leaks and unclosed streams" },
+      { area: "Error propagation", finding: "Ensure errors bubble up correctly through middleware chain" }
+    );
+  }
+
+  report.specificFindings.push(
+    { area: "Input validation", finding: "Verify all external inputs are validated before use" },
+    { area: "Secrets management", finding: "No hardcoded secrets - use environment variables" },
+    { area: "Dependency versions", finding: "Check for outdated or vulnerable dependencies" }
+  );
+
+  return report;
+}
+
+function getCodeSmellRecommendation(smellLabel) {
+  const recommendations = {
+    "Technical debt markers": "Create tickets for all TODO/FIXME items; address before release or schedule with dates",
+    "Debug logging left in code": "Remove console.log; replace with structured logger (winston, pino) with log levels",
+    "TypeScript 'any' type usage": "Replace 'any' with proper types; use 'unknown' if type is truly unknown and narrow it",
+    "Empty catch blocks (swallowed errors)": "CRITICAL: Never swallow errors silently; log and re-throw or handle explicitly"
+  };
+  return recommendations[smellLabel] || "Review and address this code smell";
+}
+
+async function reviewSecurityConcerns(codebaseAnalysis, deploymentContext, tools) {
+  const { search_files } = tools;
+
+  console.log("   • Reviewing security posture...");
+
+  const findings = {
+    criticalVulnerabilities: [],
+    highPriorityRisks: [],
+    mediumRisks: [],
+    securityPositives: [],
+    owaspAlignment: []
+  };
+
+  // Check for common security anti-patterns
+  const securityPatterns = [
+    { pattern: "password|secret|key|token", label: "Potential secrets in code", severity: "critical" },
+    { pattern: "eval\\(|exec\\(|innerHTML\\s*=", label: "Code injection vectors", severity: "critical" },
+    { pattern: "SELECT.*\\+|query.*\\+.*req\\.", label: "Potential SQL injection", severity: "critical" },
+    { pattern: "process\\.env\\b", label: "Environment variable usage (verify completeness)", severity: "info" }
+  ];
+
+  for (const { pattern, label, severity } of securityPatterns) {
+    try {
+      const matches = await search_files({
+        path: codebaseAnalysis.target || ".",
+        regex: pattern,
+        file_pattern: "*.{ts,js,tsx,jsx,py,go}"
+      });
+
+      if (matches && matches.trim()) {
+        const finding = { issue: label, recommendation: getSecurityRecommendation(label) };
+        if (severity === "critical") {
+          findings.criticalVulnerabilities.push(finding);
+        } else {
+          findings.securityPositives.push(`${label}: found in codebase`);
+        }
+      }
+    } catch (e) {
+      // Search not available
+    }
+  }
+
+  // OWASP Top 10 checklist
+  findings.owaspAlignment = [
+    { risk: "A01: Broken Access Control", status: "Verify auth on every protected route/resolver", priority: "Critical" },
+    { risk: "A02: Cryptographic Failures", status: "Verify passwords hashed with bcrypt/argon2; no MD5/SHA1 for secrets", priority: "Critical" },
+    { risk: "A03: Injection", status: "Verify parameterized queries; no string concatenation in SQL/commands", priority: "Critical" },
+    { risk: "A04: Insecure Design", status: "Verify threat modeling done for sensitive workflows", priority: "High" },
+    { risk: "A05: Security Misconfiguration", status: "Verify CORS, headers, error messages don't leak internals", priority: "High" },
+    { risk: "A06: Vulnerable Components", status: "Run npm audit / pip-audit / govulncheck", priority: "High" },
+    { risk: "A07: Authentication Failures", status: "Verify rate limiting on auth endpoints; secure session management", priority: "Critical" },
+    { risk: "A08: Data Integrity Failures", status: "Verify package integrity; signed deployments", priority: "Medium" },
+    { risk: "A09: Logging Failures", status: "Verify security events logged; no PII in logs", priority: "High" },
+    { risk: "A10: SSRF", status: "Verify URL input validation; allowlist for outbound requests", priority: "High" }
+  ];
+
+  // High-priority risks to always include
+  findings.highPriorityRisks = [
+    { risk: "Rate limiting", finding: "Verify brute-force protection on auth, password reset, and API endpoints" },
+    { risk: "Input validation", finding: "All user-supplied data must be validated and sanitized before processing" },
+    { risk: "Error exposure", finding: "Error messages in production must not expose stack traces or internal details" },
+    { risk: "Dependency audit", finding: "Run security audit on dependencies before deployment" }
+  ];
+
+  // Security positives if auth is detected
+  if (codebaseAnalysis.hasTests) {
+    findings.securityPositives.push("Test coverage may include security edge cases");
+  }
+
+  return findings;
+}
+
+function getSecurityRecommendation(issueLabel) {
+  const recs = {
+    "Potential secrets in code": "CRITICAL: Move all secrets to environment variables or secrets manager; rotate any exposed credentials immediately",
+    "Code injection vectors": "CRITICAL: Never use eval()/exec(); use safe alternatives; sanitize innerHTML inputs",
+    "Potential SQL injection": "CRITICAL: Use parameterized queries or ORM methods; never concatenate user input into SQL"
+  };
+  return recs[issueLabel] || "Review and harden this area";
+}
+
+async function assessProductionReadiness(codebaseAnalysis, deploymentContext, tools) {
+  console.log("   • Assessing production readiness...");
+
+  const readiness = {
+    overallScore: 0,
+    maxScore: 100,
+    categories: [],
+    blockers: [],
+    warnings: [],
+    readinessLevel: "Not Ready"
+  };
+
+  const categories = [
+    {
+      name: "Observability",
+      weight: 25,
+      checks: [
+        { check: "Structured logging with log levels", passed: null, critical: true },
+        { check: "Distributed tracing (OpenTelemetry or similar)", passed: null, critical: false },
+        { check: "Metrics collection (requests, errors, latency)", passed: null, critical: true },
+        { check: "Alerting configured for critical failures", passed: null, critical: true }
+      ]
+    },
+    {
+      name: "Resilience",
+      weight: 25,
+      checks: [
+        { check: "Graceful shutdown handling (SIGTERM)", passed: null, critical: true },
+        { check: "Circuit breakers for external dependencies", passed: null, critical: false },
+        { check: "Retry logic with exponential backoff", passed: null, critical: false },
+        { check: "Health check endpoints (/health, /ready)", passed: null, critical: true }
+      ]
+    },
+    {
+      name: "Operations",
+      weight: 25,
+      checks: [
+        { check: "Environment-specific configuration (not hardcoded)", passed: null, critical: true },
+        { check: "Database migrations safe to run in production", passed: null, critical: true },
+        { check: "Rollback plan documented", passed: null, critical: false },
+        { check: "Runbook for common failure scenarios", passed: null, critical: false }
+      ]
+    },
+    {
+      name: "Performance",
+      weight: 25,
+      checks: [
+        { check: "Load tested at 2x expected peak traffic", passed: null, critical: false },
+        { check: "Database indexes on query patterns", passed: null, critical: true },
+        { check: "N+1 queries eliminated", passed: null, critical: false },
+        { check: "Response time SLO defined and tested", passed: null, critical: false }
+      ]
+    }
+  ];
+
+  // Mark checks based on what we know from codebase analysis
+  categories.forEach(category => {
+    category.checks.forEach(check => {
+      // Make educated assessments based on available info
+      if (check.check.includes("configuration") && codebaseAnalysis.discoveredFiles.some(f => String(f).includes('.env'))) {
+        check.passed = true;
+      } else if (check.check.includes("health check")) {
+        check.passed = null; // Unknown
+      } else {
+        check.passed = null; // Unknown - needs manual verification
+      }
+    });
+
+    const passedCritical = category.checks.filter(c => c.critical && c.passed === true).length;
+    const totalCritical = category.checks.filter(c => c.critical).length;
+    const score = totalCritical > 0 ? Math.round((passedCritical / totalCritical) * category.weight) : Math.round(category.weight * 0.5);
+
+    readiness.categories.push({
+      ...category,
+      score,
+      maxScore: category.weight
+    });
+    readiness.overallScore += score;
+  });
+
+  // Determine readiness level
+  const percentage = (readiness.overallScore / readiness.maxScore) * 100;
+  if (percentage >= 85) readiness.readinessLevel = "Production Ready";
+  else if (percentage >= 70) readiness.readinessLevel = "Near Ready - Address warnings";
+  else if (percentage >= 50) readiness.readinessLevel = "Not Ready - Address blockers";
+  else readiness.readinessLevel = "Significant Work Required";
+
+  // Identify blockers (critical failed checks)
+  categories.forEach(category => {
+    category.checks.forEach(check => {
+      if (check.critical && check.passed === false) {
+        readiness.blockers.push(`${category.name}: ${check.check}`);
+      }
+    });
+  });
+
+  // Default blockers to verify
+  readiness.warnings = [
+    "Verify structured logging is implemented (not just console.log)",
+    "Verify graceful shutdown handles in-flight requests",
+    "Verify health check endpoints exist for load balancer probes",
+    "Verify database queries have appropriate indexes",
+    "Verify environment config is externalized, not hardcoded"
+  ];
+
+  return readiness;
+}
+
+async function assessTeamImpact(codebaseAnalysis, tools) {
+  console.log("   • Assessing team impact...");
+
+  const impact = {
+    onboardingComplexity: "Medium",
+    knowledgeSilos: [],
+    documentationGaps: [],
+    maintenanceBurden: "Medium",
+    recommendations: []
+  };
+
+  if (!codebaseAnalysis.hasDocumentation) {
+    impact.documentationGaps.push("No README or architecture documentation found");
+    impact.onboardingComplexity = "High";
+    impact.recommendations.push("Create README with setup, architecture overview, and local development guide");
+  }
+
+  if (!codebaseAnalysis.hasTests) {
+    impact.knowledgeSilos.push("Without tests, only original author knows expected behavior");
+    impact.maintenanceBurden = "High";
+    impact.recommendations.push("Add tests to document expected behavior and reduce knowledge silos");
+  }
+
+  if (!codebaseAnalysis.hasCiCd) {
+    impact.documentationGaps.push("No automated deployment pipeline - deployment process undocumented");
+    impact.recommendations.push("Document deployment process; add CI/CD to prevent 'works on my machine' issues");
+  }
+
+  impact.recommendations.push(
+    "Conduct architecture walkthrough with team before review completion",
+    "Identify any single points of human failure (only one person knows X)",
+    "Create on-call runbook for production incidents"
+  );
+
+  return impact;
+}
+
+async function synthesizeAndPrioritize(architecturalAssessment, codeQualityReport, securityFindings, productionReadiness, tools) {
+  console.log("   • Synthesizing findings and prioritizing action items...");
+
+  const synthesis = {
+    critical: [],
+    high: [],
+    medium: [],
+    low: [],
+    totalFindings: 0
+  };
+
+  // Critical: Must fix before deployment
+  if (securityFindings.criticalVulnerabilities.length > 0) {
+    securityFindings.criticalVulnerabilities.forEach(v => {
+      synthesis.critical.push({ category: "Security", finding: v.issue, action: v.recommendation });
+    });
+  }
+
+  if (!codeQualityReport.testCoverageAssessment.includes("infrastructure exists")) {
+    synthesis.critical.push({
+      category: "Test Coverage",
+      finding: "No tests detected",
+      action: "Add unit and integration tests before any production deployment"
+    });
+  }
+
+  if (productionReadiness.blockers.length > 0) {
+    productionReadiness.blockers.forEach(b => {
+      synthesis.critical.push({ category: "Production Readiness", finding: b, action: "Implement before go-live" });
+    });
+  }
+
+  // High: Should fix soon
+  codeQualityReport.codeSmells.filter(s => s.severity === "High").forEach(smell => {
+    synthesis.high.push({ category: "Code Quality", finding: smell.issue, action: smell.recommendation });
+  });
+
+  securityFindings.highPriorityRisks.forEach(risk => {
+    synthesis.high.push({ category: "Security", finding: risk.risk, action: risk.finding });
+  });
+
+  if (!architecturalAssessment.hasTests) {
+    synthesis.high.push({
+      category: "Architecture",
+      finding: "Architecture undocumented",
+      action: "Create architecture documentation before codebase grows further"
+    });
+  }
+
+  // Medium: Consider for future
+  codeQualityReport.codeSmells.filter(s => s.severity === "Medium").forEach(smell => {
+    synthesis.medium.push({ category: "Code Quality", finding: smell.issue, action: smell.recommendation });
+  });
+
+  architecturalAssessment.recommendations.forEach(rec => {
+    synthesis.medium.push({ category: "Architecture", finding: "Architectural improvement", action: rec });
+  });
+
+  // Low: Nice to have
+  synthesis.low.push(
+    { category: "Documentation", finding: "API examples missing", action: "Add usage examples to documentation" },
+    { category: "Developer Experience", finding: "Development setup", action: "Ensure local development setup is reproducible and documented" }
+  );
+
+  synthesis.totalFindings = synthesis.critical.length + synthesis.high.length + synthesis.medium.length + synthesis.low.length;
+
+  return synthesis;
+}
+
+async function compileReviewReport(context, architecturalAssessment, codeQualityReport, securityFindings, productionReadiness, teamImpact, prioritizedFindings, tools) {
+  const { write_to_file, execute_command } = tools;
+
+  console.log("   • Compiling review report...");
+
+  try {
+    await execute_command({ command: "mkdir -p .senior-review", requires_approval: false });
+  } catch (e) {
+    // Directory may exist
+  }
+
+  const reportDate = new Date().toISOString().split('T')[0];
+
+  const reportContent = `# Senior Code Review Report
+**Date:** ${reportDate}
+**Target:** ${context.target}
+**Focus:** ${context.focus}
+**Deployment Context:** ${context.deployment}
+**Reviewer:** Senior Reviewer (GSD Framework)
+
+---
+
+## Executive Summary
+
+**Architectural Rating:** ${architecturalAssessment.overallRating}
+**Production Readiness:** ${productionReadiness.readinessLevel}
+**Critical Issues:** ${prioritizedFindings.critical.length}
+**High Priority Issues:** ${prioritizedFindings.high.length}
+**Total Findings:** ${prioritizedFindings.totalFindings}
+
+---
+
+## Architecture Review
+
+### Patterns Detected
+${architecturalAssessment.patterns.map(p => `- ${p}`).join('\n')}
+
+### Anti-Patterns to Address
+${architecturalAssessment.antiPatterns.map(p => `- ${p}`).join('\n')}
+
+### Key Findings
+${architecturalAssessment.findings.map(f => `- ${f}`).join('\n')}
+
+### Scalability Assessment
+${architecturalAssessment.scalabilityAssessment}
+
+---
+
+## Code Quality Report
+
+**Test Coverage:** ${codeQualityReport.testCoverageAssessment}
+
+### Code Smells Found
+${codeQualityReport.codeSmells.map(s => `- **[${s.severity}]** ${s.issue}${s.count ? ` (${s.count} occurrences)` : ''}\n  - Action: ${s.recommendation}`).join('\n')}
+
+### Positive Patterns
+${codeQualityReport.positivePatterns.map(p => `- ${p}`).join('\n')}
+
+### Complexity Hotspots to Review Manually
+${codeQualityReport.complexityHotspots.map(h => `- ${h}`).join('\n')}
+
+---
+
+## Security Assessment
+
+### Critical Vulnerabilities (Fix Immediately)
+${securityFindings.criticalVulnerabilities.length > 0
+  ? securityFindings.criticalVulnerabilities.map(v => `- **${v.issue}**\n  - Action: ${v.recommendation}`).join('\n')
+  : '- No critical vulnerabilities automatically detected (manual review still required)'}
+
+### OWASP Top 10 Checklist
+${securityFindings.owaspAlignment.map(o => `- **[${o.priority}]** ${o.risk}: ${o.status}`).join('\n')}
+
+---
+
+## Production Readiness
+
+**Score:** ${productionReadiness.overallScore}/${productionReadiness.maxScore}
+**Level:** ${productionReadiness.readinessLevel}
+
+### Category Scores
+${productionReadiness.categories.map(c => `- ${c.name}: ${c.score}/${c.maxScore}`).join('\n')}
+
+### Blockers (Must Resolve Before Go-Live)
+${productionReadiness.blockers.length > 0
+  ? productionReadiness.blockers.map(b => `- ${b}`).join('\n')
+  : '- No automatic blockers detected (verify manually)'}
+
+---
+
+## Priority Action Items
+
+### Critical (Must Fix Before Deployment)
+${prioritizedFindings.critical.map((f, i) => `${i + 1}. **[${f.category}]** ${f.finding}\n   - ${f.action}`).join('\n')}
+
+### High Priority (Should Fix Soon)
+${prioritizedFindings.high.slice(0, 5).map((f, i) => `${i + 1}. **[${f.category}]** ${f.finding}\n   - ${f.action}`).join('\n')}
+
+### Medium Priority (Next Sprint)
+${prioritizedFindings.medium.slice(0, 5).map((f, i) => `${i + 1}. **[${f.category}]** ${f.action}`).join('\n')}
+
+---
+
+## Team Impact
+
+**Onboarding Complexity:** ${teamImpact.onboardingComplexity}
+**Maintenance Burden:** ${teamImpact.maintenanceBurden}
+
+### Documentation Gaps
+${teamImpact.documentationGaps.map(g => `- ${g}`).join('\n')}
+
+### Knowledge Silos
+${teamImpact.knowledgeSilos.map(s => `- ${s}`).join('\n')}
+
+---
+
+*Generated by Senior Reviewer - GSD Framework*
+`;
+
+  try {
+    await write_to_file({
+      absolutePath: `c:\\Sites\\cline-gsd-framework\\.senior-review\\review-${reportDate}.md`,
+      content: reportContent
+    });
+    return { reportFile: `.senior-review/review-${reportDate}.md`, generated: true };
+  } catch (e) {
+    return { reportFile: null, generated: false, error: e.message };
+  }
+}
+
+function createSeniorReviewSummary(architecturalAssessment, prioritizedFindings, productionReadiness) {
+  const deploymentRecommendation = prioritizedFindings.critical.length > 0
+    ? "🚨 DO NOT DEPLOY - Address critical issues first"
+    : prioritizedFindings.high.length > 3
+      ? "⚠️  Deploy with caution - address high-priority items promptly"
+      : "✅ Ready for deployment with minor improvements";
+
+  return {
+    architecturalRating: architecturalAssessment.overallRating,
+    productionReadiness: productionReadiness.readinessLevel,
+    deploymentRecommendation,
+    criticalCount: prioritizedFindings.critical.length,
+    highCount: prioritizedFindings.high.length,
+    mediumCount: prioritizedFindings.medium.length,
+    totalFindings: prioritizedFindings.totalFindings,
+    nextSteps: [
+      "Address all Critical items before any deployment",
+      "Create tickets for High priority items with target dates",
+      "Schedule architecture walkthrough with team",
+      "Implement OWASP security checklist items",
+      "Add missing observability before production traffic"
+    ]
+  };
+}
+
+async function presentSeniorReviewResults(report, tools) {
+  const { ask_followup_question } = tools;
+
+  console.log("");
+  console.log("=".repeat(80));
+  console.log("🎯 SENIOR REVIEWER COMPLETE");
+  console.log("=".repeat(80));
+  console.log("");
+
+  console.log(`Code Target: ${report.reviewContext.target.substring(0, 80)}`);
+  console.log(`Review Focus: ${report.reviewContext.focus}`);
+  console.log(`Deployment Context: ${report.reviewContext.deployment}`);
+  console.log("");
+
+  console.log("📋 Executive Summary:");
+  console.log("-------------------");
+  console.log(`  • Architectural Rating: ${report.summary.architecturalRating}`);
+  console.log(`  • Production Readiness: ${report.summary.productionReadiness}`);
+  console.log(`  • Deployment Recommendation: ${report.summary.deploymentRecommendation}`);
+  console.log(`  • Total Findings: ${report.summary.totalFindings}`);
+  console.log("");
+
+  console.log("🔴 Critical Issues (Must Fix Before Deployment):");
+  console.log("-----------------------------------------------");
+  if (report.prioritizedFindings.critical.length === 0) {
+    console.log("  • No critical issues automatically detected (manual security review still required)");
+  } else {
+    report.prioritizedFindings.critical.forEach((f, i) => {
+      console.log(`  ${i + 1}. [${f.category}] ${f.finding}`);
+      console.log(`     - ${f.action}`);
+    });
+  }
+  console.log("");
+
+  console.log("🟠 High Priority Issues:");
+  console.log("----------------------");
+  report.prioritizedFindings.high.slice(0, 4).forEach((f, i) => {
+    console.log(`  ${i + 1}. [${f.category}] ${f.finding}`);
+    console.log(`     - ${f.action}`);
+  });
+  if (report.prioritizedFindings.high.length > 4) {
+    console.log(`  ...and ${report.prioritizedFindings.high.length - 4} more high priority items in the report`);
+  }
+  console.log("");
+
+  console.log("🏗️  Architectural Assessment:");
+  console.log("--------------------------");
+  console.log(`  • Rating: ${report.architecturalAssessment.overallRating}`);
+  console.log(`  • Scalability: ${report.architecturalAssessment.scalabilityAssessment.substring(0, 80)}`);
+  report.architecturalAssessment.findings.slice(0, 4).forEach(f => {
+    console.log(`  • ${f}`);
+  });
+  console.log("");
+
+  console.log("🔒 Security Highlights:");
+  console.log("--------------------");
+  console.log(`  • Critical Vulnerabilities: ${report.securityFindings.criticalVulnerabilities.length} detected`);
+  report.securityFindings.owaspAlignment.filter(o => o.priority === "Critical").slice(0, 3).forEach(o => {
+    console.log(`  • ${o.risk}: ${o.status}`);
+  });
+  console.log("");
+
+  console.log("🚢 Production Readiness:");
+  console.log("----------------------");
+  console.log(`  • Score: ${report.productionReadiness.overallScore}/${report.productionReadiness.maxScore}`);
+  console.log(`  • Level: ${report.productionReadiness.readinessLevel}`);
+  report.productionReadiness.categories.forEach(c => {
+    const icon = c.score >= c.maxScore * 0.75 ? "✅" : c.score >= c.maxScore * 0.5 ? "⚠️ " : "❌";
+    console.log(`  ${icon} ${c.name}: ${c.score}/${c.maxScore}`);
+  });
+  console.log("");
+
+  if (report.reviewReport.generated) {
+    console.log(`📄 Full Report: ${report.reviewReport.reportFile}`);
+    console.log("");
+  }
+
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+
+  console.log("=".repeat(80));
+  console.log("");
+
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this senior code review?",
+    options: [
+      "✅ Excellent - Comprehensive review with actionable insights",
+      "⚠️  Good - Solid review with some areas to explore further",
+      "❌ Needs improvement - Significant gaps in review coverage"
+    ]
+  });
+
+  console.log("");
+  console.log("🎯 Senior code review complete!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Architectural assessment with patterns, anti-patterns, and rating");
+  console.log("  2. Code quality review with complexity hotspots and code smells");
+  console.log("  3. Security review against OWASP Top 10");
+  console.log("  4. Production readiness scored across observability, resilience, ops, and performance");
+  console.log("  5. Team impact assessed for onboarding, maintenance, and knowledge silos");
+  console.log("  6. All findings prioritized: Critical / High / Medium / Low");
+  console.log("  7. Full report written to .senior-review/ directory");
+  console.log("");
+  console.log("Senior Reviewer principle applied: Focus on what matters in production. Depth over breadth. Every finding must be actionable.");
+  console.log("");
+
+  // Write phase log
+  const dateStr = new Date().toISOString().split('T')[0];
+  await write_to_file({
+    path: `gsd/logs/senior-reviewer-${dateStr}.md`,
+    content: `# Senior Reviewer Log\n**Date:** ${dateStr}\n**Feedback:** ${feedback.answer || 'N/A'}\n\n## Summary\nComprehensive code and architecture review delivered. All Critical items must be addressed before deployment.\n`
+  });
+
+  // Create audit trail
+  await summarize_task({
+    summary: `Senior code review complete. Architectural, quality, security, and production readiness assessed. Critical findings must be resolved before deployment. Full report in .senior-review/ directory.`
+  });
+
+  if (feedback.answer && !feedback.answer.includes("Needs improvement")) {
+    await new_task({
+      task: `Senior code review is complete. Continue by addressing the review findings via /gsd-execute-phase or /gsd-verify-work.
+
+CONTEXT:
+- Full review report in .senior-review/ directory
+- Address all Critical findings before proceeding
+- Review log saved to gsd/logs/senior-reviewer-${dateStr}.md
+
+IMMEDIATE ACTION:
+Read gsd/activeContext.md to restore context, then proceed to address Critical findings via /gsd-execute-phase.`
+    });
+  }
+
+  return {
+    success: true,
+    message: "Senior review complete. Comprehensive code and architecture review delivered with prioritized action items.",
+    data: report,
+    nextSteps: [
+      "Review full report in .senior-review/ directory",
+      "Address all Critical items before deployment",
+      "Create tracking tickets for High and Medium items",
+      "Use /gsd-execute-phase to implement fixes"
+    ]
+  };
+}

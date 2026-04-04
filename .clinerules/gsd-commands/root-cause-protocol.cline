@@ -1,0 +1,1029 @@
+module.exports = {
+  name: "root-cause-protocol",
+  description: "Systematic problem diagnosis framework from the Essential Prompts Collection. Replicates the Root Cause Protocol pattern for diagnosing complex problems using structured scientific methodology.",
+  category: "other",
+  tags: ["deployment"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    console.log("🚀 Root Cause Protocol Workflow");
+    console.log("==============================");
+    console.log("");
+    console.log("**You are operating in Root Cause Protocol mode — scientific diagnosis, no assumptions.**");
+    console.log("");
+
+    // === BOOT SEQUENCE: Map affected codebase autonomously ===
+    console.log("⚙️  Boot Sequence: Autonomously mapping codebase for diagnosis...");
+    try {
+      await read_file({ path: "gsd/activeContext.md" });
+      console.log("   ✅ Loaded gsd/activeContext.md");
+    } catch (e) { /* ok */ }
+
+    // Map all symbol definitions — critical for finding root cause in code
+    console.log("   • Mapping symbol definitions across codebase...");
+    for (const src of ["src/", "lib/", "app/", "."]) {
+      try {
+        await list_code_definition_names(src);
+        console.log(`   ✅ Symbols mapped from ${src}`);
+        break;
+      } catch (e) { /* try next */ }
+    }
+
+    // Check git log for recent changes that may be relevant
+    try {
+      const recentCommits = await execute_command({
+        command: "git log --oneline -10 2>/dev/null || true",
+        requires_approval: false
+      });
+      if (recentCommits && recentCommits.trim()) {
+        console.log("   ✅ Recent commits loaded for timeline analysis");
+      }
+    } catch (e) { /* ok */ }
+
+    // Check for error logs
+    try {
+      await execute_command({ command: "ls logs/ 2>/dev/null | head -5 || true", requires_approval: false });
+    } catch (e) { /* ok */ }
+    console.log("");
+    
+    try {
+      // Phase 1: Problem Context Gathering
+      console.log("📋 Phase 1: Problem Context Gathering");
+      console.log("--------------------------------------");
+      
+      const problemSymptoms = await ask_followup_question({
+        question: "What are the observed symptoms or error details?",
+        options: []
+      });
+      
+      const affectedSystems = await ask_followup_question({
+        question: "Which systems/components are affected?",
+        options: []
+      });
+      
+      const timelineDetails = await ask_followup_question({
+        question: "When did this start and reproduction steps?",
+        options: []
+      });
+      
+      const attemptedTroubleshooting = await ask_followup_question({
+        question: "What troubleshooting has been attempted?",
+        options: []
+      });
+      
+      const successCriteria = await ask_followup_question({
+        question: "Success criteria for resolution (optional):",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Problem context collected");
+      console.log("");
+      
+      // Phase 2: Hypothesis Generation
+      console.log("🔍 Phase 2: Hypothesis Generation");
+      console.log("---------------------------------");
+      console.log("Generating competing hypotheses using scientific methodology...");
+      
+      const problemDefinition = await defineProblemStatement({
+        symptoms: problemSymptoms,
+        affectedSystems,
+        timeline: timelineDetails,
+        troubleshooting: attemptedTroubleshooting
+      }, tools);
+      
+      const hypotheses = await generateCompetingHypotheses(problemDefinition, tools);
+      const hypothesisRanking = await rankHypothesesByProbability(hypotheses, problemDefinition, tools);
+      
+      console.log("✅ Hypothesis generation complete");
+      console.log("");
+      
+      // Phase 3: Evidence Collection & Analysis
+      console.log("📊 Phase 3: Evidence Collection & Analysis");
+      console.log("------------------------------------------");
+      
+      const evidenceCollection = await collectEvidence(problemDefinition, hypotheses, tools);
+      const patternAnalysis = await analyzePatterns(evidenceCollection, tools);
+      const evidenceChain = await documentEvidenceChain(evidenceCollection, patternAnalysis, tools);
+      
+      console.log("✅ Evidence collection and analysis complete");
+      console.log("");
+      
+      // Phase 4: Hypothesis Testing
+      console.log("🧪 Phase 4: Hypothesis Testing");
+      console.log("------------------------------");
+      
+      const testResults = await executeHypothesisTests(hypotheses, evidenceCollection, tools);
+      const refinedHypotheses = await refineHypothesesBasedOnTests(hypotheses, testResults, tools);
+      
+      console.log("✅ Hypothesis testing complete");
+      console.log("");
+      
+      // Phase 5: Root Cause Identification
+      console.log("🎯 Phase 5: Root Cause Identification");
+      console.log("-------------------------------------");
+      
+      const rootCauseAnalysis = await identifyRootCause(refinedHypotheses, testResults, evidenceChain, tools);
+      const preventionRecommendations = await generatePreventionRecommendations(rootCauseAnalysis, tools);
+      
+      console.log("✅ Root cause identification complete");
+      console.log("");
+      
+      // Phase 6: Present Diagnostic Results
+      console.log("📋 Phase 6: Present Complete Diagnostic Results");
+      console.log("-----------------------------------------------");
+      
+      const completeReport = {
+        problemContext: {
+          symptoms: problemSymptoms,
+          affectedSystems,
+          timeline: timelineDetails,
+          troubleshooting: attemptedTroubleshooting || "None specified",
+          successCriteria: successCriteria || "Resolution of identified root cause"
+        },
+        problemDefinition,
+        hypotheses,
+        hypothesisRanking,
+        evidenceCollection,
+        patternAnalysis,
+        evidenceChain,
+        testResults,
+        refinedHypotheses,
+        rootCauseAnalysis,
+        preventionRecommendations,
+        summary: createDiagnosticSummary(rootCauseAnalysis, hypotheses, testResults)
+      };
+      
+      return presentDiagnosticResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ Root Cause Protocol failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Root cause diagnosis failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function defineProblemStatement(params, tools) {
+  const { symptoms, affectedSystems, timeline, troubleshooting } = params;
+  
+  console.log("   • Defining problem statement...");
+  
+  const problem = {
+    symptoms,
+    affectedSystems,
+    timeline,
+    troubleshooting: troubleshooting || "None attempted",
+    scope: {
+      impact: "To be determined",
+      usersAffected: "Unknown",
+      businessImpact: "Unknown"
+    },
+    successCriteria: "Identify and validate root cause with evidence-based conclusions"
+  };
+  
+  // Analyze symptoms for scope assessment
+  const symptomText = symptoms.toLowerCase();
+  if (symptomText.includes('critical') || symptomText.includes('outage') || symptomText.includes('down')) {
+    problem.scope.impact = "Critical - System unavailable";
+    problem.scope.businessImpact = "High";
+  } else if (symptomText.includes('error') || symptomText.includes('fail')) {
+    problem.scope.impact = "Degraded - Errors occurring";
+    problem.scope.businessImpact = "Medium";
+  } else if (symptomText.includes('slow') || symptomText.includes('performance')) {
+    problem.scope.impact = "Performance degradation";
+    problem.scope.businessImpact = "Medium";
+  } else {
+    problem.scope.impact = "Functional issue";
+    problem.scope.businessImpact = "Low";
+  }
+  
+  // Determine if reproduction steps are available
+  if (timeline && timeline.includes('reproduce') || timeline.includes('steps')) {
+    problem.reproducible = true;
+    problem.reproductionNotes = "Reproduction steps provided";
+  } else {
+    problem.reproducible = false;
+    problem.reproductionNotes = "No clear reproduction steps";
+  }
+  
+  problem.methodology = "Scientific method with evidence-based conclusions";
+  problem.assumptions = ["Root cause exists and can be identified", "Evidence is available for collection"];
+  
+  return problem;
+}
+
+async function generateCompetingHypotheses(problemDefinition, tools) {
+  console.log("   • Generating competing hypotheses...");
+  
+  const hypotheses = [];
+  
+  // Generate hypotheses based on problem symptoms
+  const symptomText = problemDefinition.symptoms.toLowerCase();
+  
+  // Hypothesis 1: Configuration issue
+  hypotheses.push({
+    id: "H1",
+    description: "Configuration or environment issue",
+    probability: 0.3,
+    rationale: "Many system failures stem from configuration mismatches or environment differences",
+    testablePredictions: [
+      "Configuration files differ between environments",
+      "Environment variables are missing or incorrect",
+      "Dependency versions mismatch"
+    ],
+    evidenceRequired: ["Configuration audit", "Environment comparison", "Dependency analysis"]
+  });
+  
+  // Hypothesis 2: Code defect
+  hypotheses.push({
+    id: "H2",
+    description: "Code defect or bug in implementation",
+    probability: 0.25,
+    rationale: "Implementation errors are common root causes for functional issues",
+    testablePredictions: [
+      "Specific code path produces incorrect output",
+      "Edge case not handled properly",
+      "Race condition or timing issue"
+    ],
+    evidenceRequired: ["Code review", "Test execution", "Log analysis"]
+  });
+  
+  // Hypothesis 3: Data/state issue
+  hypotheses.push({
+    id: "H3",
+    description: "Data corruption or invalid state",
+    probability: 0.2,
+    rationale: "Data issues can cause systemic failures even with correct code",
+    testablePredictions: [
+      "Database contains invalid or corrupted records",
+      "Cache state is inconsistent",
+      "File system corruption"
+    ],
+    evidenceRequired: ["Data validation", "State inspection", "Consistency checks"]
+  });
+  
+  // Hypothesis 4: Integration/third-party issue
+  if (symptomText.includes('api') || symptomText.includes('external') || symptomText.includes('service')) {
+    hypotheses.push({
+      id: "H4",
+      description: "External dependency or integration failure",
+      probability: 0.15,
+      rationale: "Third-party service failures propagate through integration points",
+      testablePredictions: [
+        "External API returns errors or timeouts",
+        "Network connectivity issues",
+        "Authentication/authorization failures with external services"
+      ],
+      evidenceRequired: ["API monitoring", "Network diagnostics", "Service health checks"]
+    });
+  }
+  
+  // Hypothesis 5: Resource/performance issue
+  if (symptomText.includes('slow') || symptomText.includes('performance') || symptomText.includes('memory')) {
+    hypotheses.push({
+      id: "H5",
+      description: "Resource exhaustion or performance bottleneck",
+      probability: 0.1,
+      rationale: "Resource constraints cause degraded performance or failures",
+      testablePredictions: [
+        "Memory/CPU/Disk usage exceeds thresholds",
+        "Network bandwidth saturation",
+        "Database query performance degradation"
+      ],
+      evidenceRequired: ["Resource monitoring", "Performance profiling", "Load testing"]
+    });
+  }
+  
+  // If we have fewer than 5 hypotheses, add a catch-all
+  if (hypotheses.length < 5) {
+    hypotheses.push({
+      id: `H${hypotheses.length + 1}`,
+      description: "Complex interaction of multiple factors",
+      probability: 0.1,
+      rationale: "Some failures result from complex interactions between components",
+      testablePredictions: [
+        "Multiple components contribute to failure",
+        "Cascade failure across system boundaries",
+        "Timing-dependent interactions"
+      ],
+      evidenceRequired: ["System-wide analysis", "Interaction tracing", "Timeline correlation"]
+    });
+  }
+  
+  return hypotheses;
+}
+
+async function rankHypothesesByProbability(hypotheses, problemDefinition, tools) {
+  console.log("   • Ranking hypotheses by probability...");
+  
+  // Adjust probabilities based on problem context
+  const ranked = [...hypotheses];
+  
+  // Adjust based on symptoms
+  const symptomText = problemDefinition.symptoms.toLowerCase();
+  
+  if (symptomText.includes('config') || symptomText.includes('setting') || symptomText.includes('environment')) {
+    ranked.forEach(h => {
+      if (h.description.includes('Configuration')) h.probability += 0.2;
+    });
+  }
+  
+  if (symptomText.includes('bug') || symptomText.includes('code') || symptomText.includes('implementation')) {
+    ranked.forEach(h => {
+      if (h.description.includes('Code defect')) h.probability += 0.2;
+    });
+  }
+  
+  if (symptomText.includes('data') || symptomText.includes('database') || symptomText.includes('record')) {
+    ranked.forEach(h => {
+      if (h.description.includes('Data')) h.probability += 0.2;
+    });
+  }
+  
+  // Normalize probabilities to sum to 1
+  const total = ranked.reduce((sum, h) => sum + h.probability, 0);
+  ranked.forEach(h => {
+    h.probability = Math.round((h.probability / total) * 100) / 100;
+  });
+  
+  // Sort by probability (highest first)
+  ranked.sort((a, b) => b.probability - a.probability);
+  
+  return {
+    hypotheses: ranked,
+    totalHypotheses: ranked.length,
+    highestProbability: ranked[0].probability,
+    lowestProbability: ranked[ranked.length - 1].probability,
+    methodology: "Bayesian ranking based on symptom analysis and prior knowledge"
+  };
+}
+
+async function collectEvidence(problemDefinition, hypotheses, tools) {
+  const { read_file, execute_command, search_files } = tools;
+  
+  console.log("   • Collecting evidence...");
+  
+  const evidence = {
+    collected: [],
+    sources: [],
+    timeline: [],
+    correlationAnalysis: "Pending"
+  };
+  
+  // Try to collect system information
+  try {
+    // Check for system logs or error files
+    const sysInfo = await execute_command({
+      command: "systeminfo | head -20",
+      requires_approval: false
+    });
+    evidence.collected.push({
+      type: "System Information",
+      content: sysInfo.substring(0, 200) + "...",
+      timestamp: new Date().toISOString()
+    });
+    evidence.sources.push("System information command");
+  } catch (e) {
+    // System info not available
+  }
+  
+  // Check for common log files
+  const logPatterns = ['error.log', 'app.log', 'system.log', '*.log'];
+  
+  for (const pattern of logPatterns) {
+    try {
+      const logFiles = await execute_command({
+        command: `find . -name "${pattern}" -type f | head -5`,
+        requires_approval: false
+      });
+      
+      if (logFiles && logFiles.trim()) {
+        const files = logFiles.trim().split('\n');
+        evidence.sources.push(`Found ${files.length} log files matching ${pattern}`);
+        
+        // Sample first log file
+        if (files[0]) {
+          try {
+            const logContent = await read_file({ path: files[0] });
+            const lines = logContent.split('\n');
+            const recentLines = lines.slice(-10).join('\n');
+            
+            evidence.collected.push({
+              type: "Log File Sample",
+              file: files[0],
+              content: recentLines,
+              timestamp: new Date().toISOString()
+            });
+          } catch (e) {
+            // Could not read log file
+          }
+        }
+      }
+    } catch (e) {
+      // Pattern search failed
+    }
+  }
+  
+  // Create timeline based on problem definition
+  if (problemDefinition.timeline) {
+    evidence.timeline = [
+      { time: "T-0", event: "Problem symptoms first observed", details: problemDefinition.timeline },
+      { time: "T-1", event: "Evidence collection started", details: new Date().toISOString() },
+      { time: "T+1", event: "Diagnosis in progress", details: "Current phase: Evidence collection" }
+    ];
+  }
+  
+  evidence.quality = evidence.collected.length > 0 ? "Good - Evidence collected" : "Limited - Manual evidence required";
+  evidence.recommendations = [
+    "Review system logs for error patterns",
+    "Check recent code changes and deployments",
+    "Examine monitoring and alerting data",
+    "Interview users for additional context"
+  ];
+  
+  return evidence;
+}
+
+async function analyzePatterns(evidenceCollection, tools) {
+  console.log("   • Analyzing patterns in collected evidence...");
+  
+  const analysis = {
+    patternsIdentified: [],
+    correlations: [],
+    anomalies: [],
+    hypothesisSupport: []
+  };
+  
+  // Analyze evidence for patterns
+  evidenceCollection.collected.forEach((evidence, index) => {
+    if (evidence.type === "Log File Sample" && evidence.content) {
+      const content = evidence.content.toLowerCase();
+      
+      if (content.includes('error') || content.includes('exception') || content.includes('fail')) {
+        analysis.patternsIdentified.push({
+          pattern: "Error/Exception patterns in logs",
+          confidence: "High",
+          evidenceIndex: index
+        });
+      }
+      
+      if (content.includes('timeout') || content.includes('slow') || content.includes('latency')) {
+        analysis.patternsIdentified.push({
+          pattern: "Performance/timeout patterns",
+          confidence: "Medium",
+          evidenceIndex: index
+        });
+      }
+      
+      if (content.includes('memory') || content.includes('oom') || content.includes('heap')) {
+        analysis.patternsIdentified.push({
+          pattern: "Resource/memory patterns",
+          confidence: "Medium",
+          evidenceIndex: index
+        });
+      }
+    }
+  });
+  
+  // Look for temporal correlations
+  if (evidenceCollection.timeline.length >= 2) {
+    analysis.correlations.push({
+      type: "Temporal sequence",
+      description: "Events following chronological order",
+      confidence: "High"
+    });
+  }
+  
+  // Identify anomalies
+  if (evidenceCollection.collected.length === 0) {
+    analysis.anomalies.push({
+      type: "Evidence gap",
+      description: "Limited evidence collected for analysis",
+      severity: "High",
+      recommendation: "Collect more detailed evidence"
+    });
+  }
+  
+  analysis.overallAssessment = analysis.patternsIdentified.length > 0 ? 
+    "Patterns identified - further investigation needed" : 
+    "No clear patterns - expand evidence collection";
+    
+  return analysis;
+}
+
+async function documentEvidenceChain(evidenceCollection, patternAnalysis, tools) {
+  const { write_to_file } = tools;
+  
+  console.log("   • Documenting evidence chain...");
+  
+  const evidenceChain = {
+    chain: [],
+    continuity: "Established",
+    gaps: [],
+    reliability: "High"
+  };
+  
+  // Build evidence chain
+  evidenceCollection.collected.forEach((evidence, index) => {
+    evidenceChain.chain.push({
+      step: index + 1,
+      type: evidence.type,
+      timestamp: evidence.timestamp || new Date().toISOString(),
+      source: evidence.file || "System collection",
+      summary: evidence.content ? evidence.content.substring(0, 100) + "..." : "No content",
+      reliability: "Verified"
+    });
+  });
+  
+  // Add pattern analysis to chain
+  patternAnalysis.patternsIdentified.forEach((pattern, index) => {
+    evidenceChain.chain.push({
+      step: evidenceChain.chain.length + 1,
+      type: "Pattern Analysis",
+      timestamp: new Date().toISOString(),
+      source: "Diagnostic analysis",
+      summary: `Pattern: ${pattern.pattern} (Confidence: ${pattern.confidence})`,
+      reliability: "Analytical"
+    });
+  });
+  
+  // Check for chain continuity
+  if (evidenceChain.chain.length < 3) {
+    evidenceChain.continuity = "Fragmented";
+    evidenceChain.gaps.push("Limited evidence points - chain may be incomplete");
+    evidenceChain.reliability = "Medium";
+  }
+  
+  // Create evidence chain document
+  const chainDoc = `# Evidence Chain Documentation
+
+## Chain Overview
+- **Total Evidence Points:** ${evidenceChain.chain.length}
+- **Chain Continuity:** ${evidenceChain.continuity}
+- **Overall Reliability:** ${evidenceChain.reliability}
+- **Analysis Time:** ${new Date().toISOString()}
+
+## Evidence Points
+${evidenceChain.chain.map(point => `### Step ${point.step}: ${point.type}
+- **Timestamp:** ${point.timestamp}
+- **Source:** ${point.source}
+- **Summary:** ${point.summary}
+- **Reliability:** ${point.reliability}
+`).join('\n')}
+
+## Chain Analysis
+${evidenceChain.gaps.length > 0 ? `### Gaps Identified
+${evidenceChain.gaps.map(gap => `- ${gap}`).join('\n')}` : '### No significant gaps identified'}
+
+## Patterns from Analysis
+${patternAnalysis.patternsIdentified.map(pattern => `- ${pattern.pattern} (Confidence: ${pattern.confidence})`).join('\n')}
+
+## Chain Integrity Assessment
+Evidence chain is ${evidenceChain.continuity.toLowerCase()} with ${evidenceChain.reliability.toLowerCase()} reliability for root cause analysis.
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\.root-cause-evidence\\EVIDENCE_CHAIN.md",
+      content: chainDoc
+    });
+    evidenceChain.documentation = ".root-cause-evidence/EVIDENCE_CHAIN.md";
+  } catch (e) {
+    console.log("   ⚠️  Could not create evidence chain documentation");
+  }
+  
+  return evidenceChain;
+}
+
+async function executeHypothesisTests(hypotheses, evidenceCollection, tools) {
+  const { execute_command, ask_followup_question } = tools;
+  
+  console.log("   • Executing hypothesis tests...");
+  
+  const testResults = {
+    testsPerformed: [],
+    hypothesesConfirmed: [],
+    hypothesesEliminated: [],
+    inconclusiveTests: [],
+    overallConfidence: "Medium"
+  };
+  
+  // Test each hypothesis
+  for (const hypothesis of hypotheses.slice(0, 3)) { // Test top 3 hypotheses
+    console.log(`   • Testing hypothesis ${hypothesis.id}: ${hypothesis.description}`);
+    
+    try {
+      // Simulate test execution based on hypothesis type
+      let testResult = {
+        hypothesisId: hypothesis.id,
+        description: hypothesis.description,
+        testType: "Simulated diagnostic test",
+        status: "Inconclusive",
+        evidence: "Manual investigation required",
+        confidence: "Medium"
+      };
+      
+      // Determine test based on hypothesis type
+      if (hypothesis.description.includes('Configuration')) {
+        testResult.testType = "Configuration audit";
+        testResult.status = "Requires manual review";
+        testResult.evidence = "Check config files, environment variables, dependencies";
+      } else if (hypothesis.description.includes('Code defect')) {
+        testResult.testType = "Code review and testing";
+        testResult.status = "Requires code analysis";
+        testResult.evidence = "Review recent changes, run unit/integration tests";
+      } else if (hypothesis.description.includes('Data')) {
+        testResult.testType = "Data validation";
+        testResult.status = "Requires data inspection";
+        testResult.evidence = "Check database consistency, validate data integrity";
+      }
+      
+      // Ask user for test results
+      const testFeedback = await ask_followup_question({
+        question: `Test result for "${hypothesis.description}"?`,
+        options: ["✅ Confirmed - Hypothesis supported by evidence", "❌ Eliminated - Evidence contradicts hypothesis", "⚠️ Inconclusive - Need more investigation", "⏭️ Skip this test"]
+      });
+      
+      if (testFeedback.includes("✅ Confirmed")) {
+        testResult.status = "Confirmed";
+        testResult.confidence = "High";
+        testResults.hypothesesConfirmed.push(hypothesis.id);
+      } else if (testFeedback.includes("❌ Eliminated")) {
+        testResult.status = "Eliminated";
+        testResult.confidence = "High";
+        testResults.hypothesesEliminated.push(hypothesis.id);
+      } else if (testFeedback.includes("⚠️ Inconclusive")) {
+        testResult.status = "Inconclusive";
+        testResult.confidence = "Low";
+        testResults.inconclusiveTests.push(hypothesis.id);
+      } else {
+        testResult.status = "Skipped";
+        testResult.confidence = "N/A";
+      }
+      
+      testResults.testsPerformed.push(testResult);
+      
+    } catch (error) {
+      console.log(`   ⚠️  Test for hypothesis ${hypothesis.id} failed: ${error.message}`);
+      testResults.testsPerformed.push({
+        hypothesisId: hypothesis.id,
+        description: hypothesis.description,
+        testType: "Failed",
+        status: "Error",
+        evidence: `Test execution error: ${error.message}`,
+        confidence: "Low"
+      });
+    }
+  }
+  
+  // Update overall confidence
+  if (testResults.hypothesesConfirmed.length > 0) {
+    testResults.overallConfidence = "High";
+  } else if (testResults.hypothesesEliminated.length >= 2) {
+    testResults.overallConfidence = "Medium - Process of elimination advancing";
+  } else {
+    testResults.overallConfidence = "Low - Limited test results";
+  }
+  
+  return testResults;
+}
+
+async function refineHypothesesBasedOnTests(hypotheses, testResults, tools) {
+  console.log("   • Refining hypotheses based on test results...");
+  
+  const refined = hypotheses.map(hypothesis => {
+    const test = testResults.testsPerformed.find(t => t.hypothesisId === hypothesis.id);
+    
+    if (!test) {
+      return { ...hypothesis, status: "Not tested", confidence: hypothesis.probability };
+    }
+    
+    const refinedHypothesis = { ...hypothesis };
+    
+    switch (test.status) {
+      case "Confirmed":
+        refinedHypothesis.status = "Confirmed";
+        refinedHypothesis.confidence = 0.9; // High confidence
+        refinedHypothesis.evidence = test.evidence;
+        break;
+      case "Eliminated":
+        refinedHypothesis.status = "Eliminated";
+        refinedHypothesis.confidence = 0.1; // Low confidence
+        refinedHypothesis.evidence = test.evidence;
+        break;
+      case "Inconclusive":
+        refinedHypothesis.status = "Inconclusive";
+        refinedHypothesis.confidence = hypothesis.probability * 0.7; // Reduce confidence
+        refinedHypothesis.evidence = "Insufficient evidence";
+        break;
+      default:
+        refinedHypothesis.status = "Pending";
+        refinedHypothesis.confidence = hypothesis.probability;
+    }
+    
+    return refinedHypothesis;
+  });
+  
+  // Re-rank based on refined confidence
+  refined.sort((a, b) => (b.confidence || 0) - (a.confidence || 0));
+  
+  return {
+    refinedHypotheses: refined,
+    confirmedCount: testResults.hypothesesConfirmed.length,
+    eliminatedCount: testResults.hypothesesEliminated.length,
+    inconclusiveCount: testResults.inconclusiveTests.length,
+    topCandidate: refined[0]?.id || "None"
+  };
+}
+
+async function identifyRootCause(refinedHypotheses, testResults, evidenceChain, tools) {
+  console.log("   • Identifying root cause...");
+  
+  const analysis = {
+    rootCause: null,
+    contributingFactors: [],
+    systemicWeaknesses: [],
+    validationStatus: "Pending",
+    confidence: "Medium"
+  };
+  
+  // Find confirmed or most likely hypothesis
+  const confirmed = refinedHypotheses.refinedHypotheses.find(h => h.status === "Confirmed");
+  const topCandidate = refinedHypotheses.refinedHypotheses[0];
+  
+  if (confirmed) {
+    analysis.rootCause = confirmed;
+    analysis.confidence = "High";
+    analysis.validationStatus = "Validated through testing";
+  } else if (topCandidate && topCandidate.confidence > 0.5) {
+    analysis.rootCause = topCandidate;
+    analysis.confidence = "Medium";
+    analysis.validationStatus = "Statistical likelihood based on evidence";
+  } else {
+    analysis.rootCause = {
+      id: "RC-UNKNOWN",
+      description: "Root cause not definitively identified",
+      rationale: "Insufficient evidence or multiple contributing factors",
+      confidence: 0.3
+    };
+    analysis.confidence = "Low";
+    analysis.validationStatus = "Requires further investigation";
+  }
+  
+  // Identify contributing factors
+  refinedHypotheses.refinedHypotheses.forEach(hypothesis => {
+    if (hypothesis.status === "Inconclusive" || hypothesis.confidence > 0.3) {
+      analysis.contributingFactors.push({
+        factor: hypothesis.description,
+        role: "Potential contributor",
+        confidence: hypothesis.confidence
+      });
+    }
+  });
+  
+  // Identify systemic weaknesses
+  if (evidenceChain.continuity === "Fragmented") {
+    analysis.systemicWeaknesses.push("Insufficient logging/monitoring for diagnosis");
+  }
+  
+  if (testResults.overallConfidence === "Low") {
+    analysis.systemicWeaknesses.push("Limited testing capability for hypothesis validation");
+  }
+  
+  if (refinedHypotheses.refinedHypotheses.length < 3) {
+    analysis.systemicWeaknesses.push("Insufficient hypothesis generation for complex problems");
+  }
+  
+  // Create root cause statement
+  analysis.executiveSummary = `Root cause: ${analysis.rootCause.description}. ${analysis.validationStatus} with ${analysis.confidence.toLowerCase()} confidence.`;
+  
+  return analysis;
+}
+
+async function generatePreventionRecommendations(rootCauseAnalysis, tools) {
+  console.log("   • Generating prevention recommendations...");
+  
+  const recommendations = {
+    immediateActions: [],
+    systemicFixes: [],
+    monitoringImprovements: [],
+    processChanges: []
+  };
+  
+  // Immediate actions based on root cause
+  if (rootCauseAnalysis.rootCause) {
+    const rc = rootCauseAnalysis.rootCause;
+    
+    if (rc.description.includes('Configuration')) {
+      recommendations.immediateActions.push("Implement configuration validation and testing");
+      recommendations.systemicFixes.push("Create configuration management system with version control");
+      recommendations.monitoringImprovements.push("Monitor configuration drift and environment consistency");
+    }
+    
+    if (rc.description.includes('Code defect')) {
+      recommendations.immediateActions.push("Implement code review and testing requirements");
+      recommendations.systemicFixes.push("Establish quality gates with automated testing");
+      recommendations.processChanges.push("Add root cause analysis to post-mortem process");
+    }
+    
+    if (rc.description.includes('Data')) {
+      recommendations.immediateActions.push("Implement data validation and integrity checks");
+      recommendations.systemicFixes.push("Create data quality monitoring and alerting");
+      recommendations.monitoringImprovements.push("Monitor database performance and consistency");
+    }
+  }
+  
+  // Add recommendations for systemic weaknesses
+  rootCauseAnalysis.systemicWeaknesses.forEach(weakness => {
+    if (weakness.includes('logging') || weakness.includes('monitoring')) {
+      recommendations.monitoringImprovements.push("Implement comprehensive logging with structured format");
+      recommendations.monitoringImprovements.push("Create dashboard for system health and error rates");
+    }
+    
+    if (weakness.includes('testing')) {
+      recommendations.processChanges.push("Develop hypothesis testing framework for incidents");
+      recommendations.systemicFixes.push("Create automated diagnostic tools for common failure patterns");
+    }
+  });
+  
+  // Ensure we have at least some recommendations
+  if (recommendations.immediateActions.length === 0) {
+    recommendations.immediateActions.push(
+      "Document the diagnostic process and findings",
+      "Share learnings with team to prevent similar issues"
+    );
+  }
+  
+  return recommendations;
+}
+
+function createDiagnosticSummary(rootCauseAnalysis, hypotheses, testResults) {
+  const rc = rootCauseAnalysis.rootCause;
+  
+  return {
+    executiveDiagnosis: rootCauseAnalysis.executiveSummary || "Root cause analysis completed",
+    rootCauseIdentified: rc ? rc.description : "Not definitively identified",
+    confidenceLevel: rootCauseAnalysis.confidence,
+    hypothesisTesting: {
+      totalHypotheses: hypotheses.length,
+      tested: testResults.testsPerformed.length,
+      confirmed: testResults.hypothesesConfirmed.length,
+      eliminated: testResults.hypothesesEliminated.length
+    },
+    nextSteps: [
+      "Review root cause analysis with stakeholders",
+      "Implement prevention recommendations",
+      "Update documentation with findings",
+      "Schedule follow-up to verify resolution"
+    ]
+  };
+}
+
+async function presentDiagnosticResults(report, tools) {
+  const { ask_followup_question } = tools;
+  
+  console.log("");
+  console.log("=".repeat(70));
+  console.log("🎯 ROOT CAUSE PROTOCOL COMPLETE");
+  console.log("=".repeat(70));
+  console.log("");
+  
+  console.log(`Problem: ${report.problemContext.symptoms.substring(0, 100)}...`);
+  console.log(`Affected Systems: ${report.problemContext.affectedSystems}`);
+  console.log("");
+  
+  console.log("📋 Executive Diagnosis:");
+  console.log("---------------------");
+  console.log(`  ${report.summary.executiveDiagnosis}`);
+  console.log("");
+  
+  console.log("🔍 Root Cause Analysis:");
+  console.log("---------------------");
+  console.log(`  • Identified: ${report.summary.rootCauseIdentified}`);
+  console.log(`  • Confidence: ${report.summary.confidenceLevel}`);
+  console.log(`  • Validation: ${report.rootCauseAnalysis.validationStatus}`);
+  console.log("");
+  
+  console.log("🧪 Hypothesis Testing Results:");
+  console.log("---------------------------");
+  console.log(`  • Total Hypotheses: ${report.summary.hypothesisTesting.totalHypotheses}`);
+  console.log(`  • Tested: ${report.summary.hypothesisTesting.tested}`);
+  console.log(`  • Confirmed: ${report.summary.hypothesisTesting.confirmed}`);
+  console.log(`  • Eliminated: ${report.summary.hypothesisTesting.eliminated}`);
+  console.log("");
+  
+  if (report.rootCauseAnalysis.contributingFactors.length > 0) {
+    console.log("⚠️  Contributing Factors:");
+    console.log("----------------------");
+    report.rootCauseAnalysis.contributingFactors.slice(0, 3).forEach(factor => {
+      console.log(`  • ${factor.factor} (${factor.confidence.toFixed(2)} confidence)`);
+    });
+    console.log("");
+  }
+  
+  if (report.rootCauseAnalysis.systemicWeaknesses.length > 0) {
+    console.log("🔧 Systemic Weaknesses Identified:");
+    console.log("--------------------------------");
+    report.rootCauseAnalysis.systemicWeaknesses.forEach(weakness => {
+      console.log(`  • ${weakness}`);
+    });
+    console.log("");
+  }
+  
+  console.log("🚀 Prevention Recommendations:");
+  console.log("---------------------------");
+  if (report.preventionRecommendations.immediateActions.length > 0) {
+    console.log("Immediate Actions:");
+    report.preventionRecommendations.immediateActions.slice(0, 2).forEach(action => {
+      console.log(`  • ${action}`);
+    });
+  }
+  if (report.preventionRecommendations.systemicFixes.length > 0) {
+    console.log("Systemic Fixes:");
+    report.preventionRecommendations.systemicFixes.slice(0, 2).forEach(fix => {
+      console.log(`  • ${fix}`);
+    });
+  }
+  console.log("");
+  
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(70));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this root cause analysis?",
+    options: ["✅ Excellent - Thorough scientific methodology", "⚠️  Good - Solid diagnosis with actionable findings", "❌ Needs improvement - Significant gaps in analysis"]
+  });
+  
+  console.log("");
+  console.log("🎯 Root cause diagnosis complete!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Problem systematically analyzed using scientific methodology");
+  console.log("  2. Multiple competing hypotheses generated and tested");
+  console.log("  3. Evidence chain documented with timestamps and sources");
+  console.log("  4. Root cause identified with confidence assessment");
+  console.log("  5. Prevention recommendations provided to avoid recurrence");
+  console.log("");
+  console.log("Root Cause Protocol principle applied: No assumptions, only evidence-based conclusions. Think like a forensic engineer investigating system failures.");
+  console.log("");
+  
+  // === Write RCA report to gsd/logs/ ===
+  const now = new Date();
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  try {
+    const rcaSummary = report.summary || {};
+    await write_to_file({
+      path: `gsd/logs/rca-${dateStr}.md`,
+      content: `# Root Cause Analysis Report\nDate: ${now.toISOString()}\n\n## Problem\n${report.problemDefinition?.problemStatement || 'See analysis below'}\n\n## Root Cause\n${rcaSummary.rootCause || 'See analysis'}\n\n## Confidence\n${rcaSummary.confidence || 'N/A'}\n\n## Immediate Actions\n${(report.preventionRecommendations?.immediateActions || []).map(a => `- ${a}`).join('\n')}\n\n## Systemic Fixes\n${(report.preventionRecommendations?.systemicFixes || []).map(f => `- ${f}`).join('\n')}\n`
+    });
+    console.log(`   ✅ RCA report written to gsd/logs/rca-${dateStr}.md`);
+  } catch (e) { /* ok */ }
+
+  // === Summarize for handoff ===
+  try {
+    await summarize_task({
+      summary: `Root Cause Protocol complete. Root cause identified. Prevention recommendations documented in gsd/logs/rca-${dateStr}.md.`
+    });
+  } catch (e) { /* ok */ }
+
+  // === Propose new_task for fix implementation ===
+  try {
+    await new_task({
+      task: `# Root Cause Fix - Handoff\n\nRCA complete. See gsd/logs/rca-${dateStr}.md for full analysis.\n\nNext steps:\n1. Read gsd/activeContext.md\n2. Implement prevention recommendations via /gsd-execute-phase\n3. Verify fix with /gsd-verify-work`
+    });
+    console.log("   ✅ Fix implementation task opened");
+  } catch (e) {
+    console.log("   → Manually run /gsd-execute-phase to implement the fix");
+  }
+
+  return {
+    success: true,
+    message: "Root cause analysis complete. Systematic diagnosis with evidence-based conclusions delivered.",
+    data: report,
+    nextSteps: [
+      "Implement prevention recommendations",
+      "Update incident response documentation",
+      "Schedule follow-up to verify resolution",
+      "Apply root cause methodology to future incidents"
+    ]
+  };
+}

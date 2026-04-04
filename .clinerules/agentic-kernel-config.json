@@ -1,0 +1,75 @@
+{
+  "version": "1.0.0",
+  "generated": "2026-04-04T05:32:00.000Z",
+  "kernel": {
+    "name": "Agentic Kernel for GSD Framework",
+    "description": "Operating System layer providing automated constraints for native agentic autonomy",
+    "constraints": {
+      "selfCorrection": {
+        "enabled": true,
+        "description": "Automatic state synchronization and consistency validation",
+        "mechanisms": [
+          "manifest_sync",
+          "command_validation",
+          "state_reconciliation"
+        ],
+        "checkInterval": 300,
+        "autoFix": true
+      },
+      "modeEnforcement": {
+        "enabled": true,
+        "description": "Automated Plan/Act mode switching based on workflow phase",
+        "planModeTriggers": ["analysis", "planning", "review", "design"],
+        "actModeTriggers": ["execution", "implementation", "testing", "deployment"],
+        "autoTransition": true,
+        "validationGates": ["phase_completion", "quality_check", "stakeholder_approval"]
+      },
+      "symbolIntelligence": {
+        "enabled": true,
+        "description": "Architecture mapping and symbol recognition for code understanding",
+        "tools": ["list_code_definition_names", "search_files", "regex_patterns"],
+        "mappingStrategies": ["component_boundaries", "data_flow", "dependency_graphs"],
+        "autoDocumentation": true
+      },
+      "contextMonitoring": {
+        "enabled": true,
+        "description": "Token/message tracking with checkpoint protocols to prevent context drift",
+        "monitoring": {
+          "tokenTracking": true,
+          "messageTracking": true,
+          "windowSize": 128000,
+          "warningThreshold": 0.8,
+          "criticalThreshold": 0.95
+        },
+        "checkpoints": {
+          "enabled": true,
+          "triggers": ["phase_transition", "critical_decisions", "token_threshold"],
+          "autoSummarize": true,
+          "compression": "semantic"
+        },
+        "driftPrevention": {
+          "enabled": true,
+          "sameWindowParadox": true,
+          "statePersistence": true,
+          "recoveryProtocols": ["checkpoint_restore", "context_reconstruction"]
+        }
+      }
+    },
+    "integration": {
+      "clineTools": ["read_file", "write_to_file", "execute_command", "ask_followup_question", "list_files", "search_files", "list_code_definition_names"],
+      "vsCodeTools": ["@terminal", "@problems", "@symbols", "browser_action"],
+      "mcpServers": ["file_system", "git", "http", "search"]
+    },
+    "stateManagement": {
+      "primaryStateFiles": [".clinerules/gsd-manifest.json", ".clinerules/agentic-kernel-config.json", "GSD_STATE.md"],
+      "checkpointDirectory": ".clinerules/checkpoints/",
+      "backupStrategy": "incremental",
+      "recoveryProtocol": "latest_checkpoint"
+    }
+  },
+  "workflows": {
+    "gsdCore": ["new-project", "plan-phase", "execute-phase", "verify-work", "ship"],
+    "kanbanEnhanced": ["kanban-new-project", "kanban-inventory"],
+    "essentialPatterns": ["project-sentinel", "root-cause-protocol", "architect-builder", "senior-reviewer", "schema-first-api-builder", "atomic-ui-factory", "recursive-improver", "multi-agent-handoff"]
+  }
+}

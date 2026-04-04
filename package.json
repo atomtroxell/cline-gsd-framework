@@ -1,0 +1,57 @@
+{
+  "name": "cline-gsd-framework",
+  "version": "0.0.2",
+  "description": "GSD (Get Shit Done) methodology framework for Cline with Kanban workflow integration",
+  "main": "scripts/gsd-cli.js",
+  "scripts": {
+    "install": "./scripts/install.sh",
+    "upgrade": "./scripts/upgrade.sh",
+    "test": "node scripts/test-kanban-integration.js",
+    "generate-manifest": "node scripts/generate-gsd-manifest.js",
+    "cli": "node scripts/gsd-cli.js"
+  },
+  "keywords": [
+    "cline",
+    "gsd",
+    "kanban",
+    "workflow",
+    "ai",
+    "productivity",
+    "methodology"
+  ],
+  "author": "AJ Troxell",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/atomtroxell/cline-gsd-framework.git"
+  },
+  "bugs": {
+    "url": "https://github.com/atomtroxell/cline-gsd-framework/issues"
+  },
+  "homepage": "https://github.com/atomtroxell/cline-gsd-framework#readme",
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    ".cline/",
+    ".clinerules/",
+    "docs/",
+    "examples/",
+    "scripts/",
+    "templates/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "UPGRADE.md"
+  ],
+  "cline": {
+    "frameworkVersion": "0.0.2",
+    "minimumClineVersion": "1.0.0",
+    "requiresGlobalEnablement": true,
+    "installationType": "framework",
+    "commands": 16,
+    "categories": ["core-workflows", "kanban-integration", "other"]
+  }
+}

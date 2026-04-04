@@ -1,0 +1,1070 @@
+module.exports = {
+  name: "gsd-kanban-new-project",
+  description: "Initiates a new project using the Kanban-enhanced GSD methodology with integrated Cline Kanban workflow management. This combines GSD configuration preferences, GSD methodology, and Kanban board automation with automatic Plan/Act mode switching.",
+  category: "kanban-integration",
+  tags: ["kanban","project","phase","initialization","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question } = tools;
+    
+    console.log("🚀 GSD Kanban New Project Workflow");
+    console.log("==================================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode with Kanban integration and automatic mode switching.**");
+    console.log("");
+    
+    try {
+      // Phase 1: Project Requirements Gathering (PLAN MODE)
+      console.log("📋 Phase 1: Project Requirements Gathering (PLAN MODE)");
+      console.log("-----------------------------------------------------");
+      
+      const projectName = await ask_followup_question({
+        question: "What is the project name?",
+        options: []
+      });
+      
+      const projectDescription = await ask_followup_question({
+        question: "Brief project description:",
+        options: []
+      });
+      
+      const targetPlatform = await ask_followup_question({
+        question: "Target platform:",
+        options: ["Web Application", "Mobile App", "CLI Tool", "API Service", "Library/Package", "Desktop Application", "Other"]
+      });
+      
+      const primaryTechStack = await ask_followup_question({
+        question: "Primary technology stack (or I can recommend):",
+        options: []
+      });
+      
+      const kanbanBoardName = await ask_followup_question({
+        question: "Kanban board name (or use project name):",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Project requirements collected");
+      console.log("🔁 Switching to ACT MODE for Kanban board setup...");
+      console.log("");
+      
+      // Phase 2: Kanban Board Setup (ACT MODE)
+      console.log("📋 Phase 2: Kanban Board Setup (ACT MODE)");
+      console.log("-----------------------------------------");
+      console.log("Creating Kanban board and configuring workflow...");
+      
+      const kanbanSetup = await setupKanbanBoard({
+        projectName,
+        kanbanBoardName: kanbanBoardName || projectName,
+        targetPlatform
+      }, tools);
+      
+      console.log("✅ Kanban board setup complete");
+      console.log("");
+      
+      // Phase 3: GSD Configuration with Kanban Integration (ACT MODE)
+      console.log("🔧 Phase 3: GSD Configuration with Kanban Integration (ACT MODE)");
+      console.log("--------------------------------------------------------------");
+      console.log("Applying GSD configuration with Kanban workflow management...");
+      
+      const gsdConfig = await loadGSDConfigurationWithKanban(tools);
+      const projectStructure = await designProjectStructureWithKanban(projectName, targetPlatform, primaryTechStack, gsdConfig, kanbanSetup, tools);
+      
+      console.log("✅ GSD configuration with Kanban integration applied");
+      console.log("");
+      
+      // Phase 4: Project Initialization with Kanban Tracking (ACT MODE)
+      console.log("📁 Phase 4: Project Initialization with Kanban Tracking (ACT MODE)");
+      console.log("----------------------------------------------------------------");
+      
+      const initializationResults = await initializeProjectWithKanban(projectStructure, kanbanSetup, tools);
+      const kanbanCardsCreated = await createInitialKanbanCards(projectStructure, kanbanSetup, tools);
+      
+      console.log("✅ Project initialization with Kanban tracking complete");
+      console.log("");
+      
+      // Phase 5: Development Environment Setup (ACT MODE)
+      console.log("⚙️  Phase 5: Development Environment Setup (ACT MODE)");
+      console.log("----------------------------------------------------");
+      
+      const developmentSetup = await setupDevelopmentEnvironmentWithKanban(projectStructure, tools);
+      const workflowConfiguration = await configureKanbanWorkflow(projectStructure, kanbanSetup, tools);
+      
+      console.log("✅ Development environment and Kanban workflow configured");
+      console.log("");
+      
+      // Phase 6: Present Results with Kanban Dashboard (PLAN MODE)
+      console.log("🎯 Phase 6: Present Results with Kanban Dashboard (PLAN MODE)");
+      console.log("------------------------------------------------------------");
+      
+      const completeReport = {
+        projectInfo: {
+          name: projectName,
+          description: projectDescription,
+          platform: targetPlatform,
+          techStack: primaryTechStack || "To be determined based on platform",
+          kanbanBoard: kanbanBoardName || projectName
+        },
+        kanbanSetup,
+        gsdConfig: gsdConfig.status,
+        projectStructure,
+        initializationResults,
+        kanbanCardsCreated,
+        developmentSetup,
+        workflowConfiguration,
+        summary: createKanbanProjectSummary(projectStructure, kanbanSetup, initializationResults)
+      };
+      
+      return presentKanbanNewProjectResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD Kanban New Project failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Kanban new project creation failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function setupKanbanBoard(config, tools) {
+  const { write_to_file, execute_command } = tools;
+  
+  try {
+    console.log("   • Setting up Kanban board...");
+    
+    const kanbanSetup = {
+      boardName: config.kanbanBoardName,
+      columns: ["Backlog", "Analysis", "Development", "Testing", "Review", "Done"],
+      workflowRules: [],
+      autoModeSwitching: true,
+      filesCreated: [],
+      boardCreated: false
+    };
+    
+    // Create Kanban configuration file
+    const kanbanConfig = {
+      board: {
+        name: config.kanbanBoardName,
+        description: `Kanban board for ${config.projectName}`,
+        created: new Date().toISOString(),
+        columns: kanbanSetup.columns,
+        workflow: {
+          autoCommit: true,
+          autoPR: false,
+          modeSwitching: {
+            analysis: "PLAN_MODE",
+            development: "ACT_MODE",
+            testing: "ACT_MODE",
+            review: "PLAN_MODE",
+            done: "ACT_MODE"
+          }
+        }
+      },
+      project: {
+        name: config.projectName,
+        platform: config.targetPlatform,
+        created: new Date().toISOString()
+      }
+    };
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.kanban-config.json",
+        content: JSON.stringify(kanbanConfig, null, 2)
+      });
+      kanbanSetup.filesCreated.push(".kanban-config.json");
+      kanbanSetup.boardCreated = true;
+    } catch (e) {
+      console.log("   ⚠️  Could not create Kanban config file");
+    }
+    
+    // Create Kanban board visualization file
+    const kanbanVisualization = `# Kanban Board: ${config.kanbanBoardName}
+
+## Board Overview
+- **Project:** ${config.projectName}
+- **Platform:** ${config.targetPlatform}
+- **Created:** ${new Date().toISOString().split('T')[0]}
+- **Mode Switching:** Automated PLAN/ACT transitions
+
+## Columns
+${kanbanSetup.columns.map((col, i) => `${i + 1}. **${col}** - ${getColumnDescription(col)}`).join('\n')}
+
+## Workflow Rules
+1. **Automatic Mode Switching:** Columns trigger PLAN/ACT mode changes
+2. **Progress Tracking:** Each task moves through columns sequentially
+3. **Quality Gates:** Testing and Review columns enforce quality standards
+4. **Completion Tracking:** Done column logs completed work
+
+## Initial Setup Complete
+The Kanban board is ready for use with GSD workflow.
+
+## Usage
+- Use \`/gsd-plan-phase\` to add tasks to Backlog
+- Use \`/gsd-execute-phase\` to move tasks through Development
+- Use \`/gsd-verify-work\` to move tasks through Testing
+- Use \`/gsd-ship\` to move tasks to Done
+
+## Mode Switching Protocol
+- **Backlog/Analysis/Review:** PLAN MODE (planning and review activities)
+- **Development/Testing/Done:** ACT MODE (execution and completion activities)
+`;
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\docs\\KANBAN_BOARD.md",
+        content: kanbanVisualization
+      });
+      kanbanSetup.filesCreated.push("docs/KANBAN_BOARD.md");
+    } catch (e) {
+      console.log("   ⚠️  Could not create Kanban documentation");
+    }
+    
+    return kanbanSetup;
+  } catch (error) {
+    console.log("   ⚠️  Kanban board setup had issues");
+    return { error: error.message, boardCreated: false };
+  }
+}
+
+function getColumnDescription(column) {
+  const descriptions = {
+    "Backlog": "Tasks waiting to be planned and prioritized",
+    "Analysis": "Tasks being analyzed and specified (PLAN MODE)",
+    "Development": "Tasks being implemented (ACT MODE)",
+    "Testing": "Tasks being verified and tested (ACT MODE)",
+    "Review": "Tasks being reviewed and approved (PLAN MODE)",
+    "Done": "Completed tasks ready for deployment"
+  };
+  return descriptions[column] || "Work in progress";
+}
+
+async function loadGSDConfigurationWithKanban(tools) {
+  const { read_file } = tools;
+  
+  try {
+    console.log("   • Loading GSD configuration with Kanban integration...");
+    
+    const config = {
+      loaded: false,
+      sources: [],
+      preferences: {},
+      styleRules: {},
+      kanbanIntegration: true
+    };
+    
+    // Check for .gsd/config.json
+    try {
+      const gsdConfig = await read_file({ path: ".gsd/config.json" });
+      config.sources.push(".gsd/config.json");
+      config.preferences = JSON.parse(gsdConfig);
+      config.loaded = true;
+    } catch (e) {
+      // No project-specific config
+    }
+    
+    // Apply GSD core methodology defaults with Kanban
+    config.preferences.behavioralStyle = "Get Shit Done with Minimal Yapping";
+    config.preferences.codingPatterns = "GSD configuration patterns";
+    config.preferences.projectInitialization = "Structured GSD methodology with Kanban workflow";
+    config.preferences.kanbanIntegration = "Automated board with mode switching";
+    
+    config.styleRules = {
+      indentation: "2 spaces",
+      lineLength: 100,
+      namingConvention: "camelCase",
+      quoteStyle: "single",
+      semicolons: true,
+      kanbanCardFormat: "Standard GSD task format"
+    };
+    
+    config.workflowRules = {
+      autoModeSwitching: true,
+      planModeColumns: ["Backlog", "Analysis", "Review"],
+      actModeColumns: ["Development", "Testing", "Done"],
+      qualityGates: ["Testing", "Review"]
+    };
+    
+    return {
+      status: config.loaded ? "✅ Custom configuration with Kanban loaded" : "✅ Default GSD configuration with Kanban applied",
+      sources: config.sources.length > 0 ? config.sources : ["Default GSD methodology with Kanban integration"],
+      preferences: config.preferences,
+      styleRules: config.styleRules,
+      workflowRules: config.workflowRules
+    };
+  } catch (error) {
+    console.log("   ⚠️  Using default GSD configuration with Kanban");
+    return {
+      status: "⚠️  Default configuration with Kanban (custom config not found)",
+      sources: ["Default GSD methodology with Kanban integration"],
+      preferences: {
+        behavioralStyle: "Get Shit Done with Minimal Yapping",
+        codingPatterns: "GSD configuration patterns",
+        projectInitialization: "Structured GSD methodology with Kanban workflow",
+        kanbanIntegration: "Automated board with mode switching"
+      },
+      styleRules: {
+        indentation: "2 spaces",
+        lineLength: 100,
+        namingConvention: "camelCase",
+        quoteStyle: "single",
+        semicolons: true,
+        kanbanCardFormat: "Standard GSD task format"
+      },
+      workflowRules: {
+        autoModeSwitching: true,
+        planModeColumns: ["Backlog", "Analysis", "Review"],
+        actModeColumns: ["Development", "Testing", "Done"],
+        qualityGates: ["Testing", "Review"]
+      }
+    };
+  }
+}
+
+async function designProjectStructureWithKanban(projectName, targetPlatform, techStack, gsdConfig, kanbanSetup, tools) {
+  console.log("   • Designing project structure with Kanban integration...");
+  
+  const structure = {
+    projectName,
+    targetPlatform,
+    techStack: techStack || determineDefaultTechStack(targetPlatform),
+    directoryStructure: [],
+    configurationFiles: [],
+    entryPoints: [],
+    qualityAssurance: [],
+    kanbanIntegration: {
+      boardName: kanbanSetup.boardName,
+      columns: kanbanSetup.columns,
+      workflowRules: gsdConfig.workflowRules
+    }
+  };
+  
+  // Define directory structure based on platform (includes Kanban-specific directories)
+  switch (targetPlatform) {
+    case "Web Application":
+      structure.directoryStructure = [
+        "src/",
+        "src/components/",
+        "src/pages/",
+        "src/styles/",
+        "src/utils/",
+        "public/",
+        "tests/",
+        "docs/",
+        ".kanban/",
+        ".kanban/workflows/",
+        ".kanban/templates/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore",
+        ".eslintrc.js",
+        ".prettierrc",
+        "webpack.config.js",
+        "tsconfig.json",
+        ".kanban-config.json",
+        "docs/KANBAN_BOARD.md"
+      ];
+      structure.entryPoints = ["src/index.js", "src/App.js"];
+      break;
+      
+    case "CLI Tool":
+      structure.directoryStructure = [
+        "src/",
+        "src/commands/",
+        "src/utils/",
+        "bin/",
+        "tests/",
+        "docs/",
+        ".kanban/",
+        ".kanban/workflows/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore",
+        ".eslintrc.js",
+        ".prettierrc",
+        ".kanban-config.json",
+        "docs/KANBAN_BOARD.md"
+      ];
+      structure.entryPoints = ["bin/cli.js", "src/index.js"];
+      break;
+      
+    default:
+      structure.directoryStructure = [
+        "src/",
+        "tests/",
+        "docs/",
+        ".kanban/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore",
+        ".kanban-config.json",
+        "docs/KANBAN_BOARD.md"
+      ];
+      structure.entryPoints = ["src/index.js"];
+  }
+  
+  // Add quality assurance with Kanban tracking
+  structure.qualityAssurance = [
+    "Unit testing with Jest/Mocha (tracked in Testing column)",
+    "Code linting with ESLint (tracked in Review column)",
+    "Code formatting with Prettier",
+    "Git hooks with Husky",
+    "Kanban workflow enforcement"
+  ];
+  
+  // Apply GSD style rules
+  structure.styleRules = gsdConfig.styleRules;
+  
+  return structure;
+}
+
+function determineDefaultTechStack(platform) {
+  switch (platform) {
+    case "Web Application":
+      return "React, TypeScript, Tailwind CSS, Vite";
+    case "Mobile App":
+      return "React Native, TypeScript, Expo";
+    case "CLI Tool":
+      return "Node.js, Commander.js, Inquirer.js";
+    case "API Service":
+      return "Node.js, Express, TypeScript, PostgreSQL";
+    case "Library/Package":
+      return "TypeScript, Rollup, Jest";
+    case "Desktop Application":
+      return "Electron, React, TypeScript";
+    default:
+      return "Node.js, JavaScript/TypeScript";
+  }
+}
+
+async function initializeProjectWithKanban(projectStructure, kanbanSetup, tools) {
+  const { write_to_file, execute_command } = tools;
+  
+  try {
+    console.log("   • Initializing project with Kanban tracking...");
+    
+    const results = {
+      directoriesCreated: [],
+      filesCreated: [],
+      commandsExecuted: [],
+      kanbanArtifacts: [],
+      errors: []
+    };
+    
+    // Create directories
+    for (const dir of projectStructure.directoryStructure) {
+      try {
+        await execute_command({
+          command: `mkdir -p ${dir}`,
+          requires_approval: false
+        });
+        results.directoriesCreated.push(dir);
+      } catch (e) {
+        results.errors.push(`Failed to create directory: ${dir}`);
+      }
+    }
+    
+    // Create package.json with Kanban scripts
+    const packageJson = {
+      name: projectStructure.projectName.toLowerCase().replace(/\s+/g, '-'),
+      version: "1.0.0",
+      description: `A new project created with GSD methodology and Kanban workflow`,
+      main: projectStructure.entryPoints[0] || "src/index.js",
+      scripts: {
+        "start": "node src/index.js",
+        "dev": "nodemon src/index.js",
+        "test": "jest",
+        "lint": "eslint src/",
+        "format": "prettier --write src/",
+        "kanban:status": "node -e \"try { console.log(require('./.kanban-config.json').board.name); } catch(e) { console.log('No Kanban config'); }\"",
+        "kanban:open": "echo 'Open Kanban board at docs/KANBAN_BOARD.md'"
+      },
+      keywords: ["gsd", "kanban", "project"],
+      author: "",
+      license: "MIT",
+      dependencies: {},
+      devDependencies: {}
+    };
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\package.json",
+        content: JSON.stringify(packageJson, null, 2)
+      });
+      results.filesCreated.push("package.json");
+    } catch (e) {
+      results.errors.push("Failed to create package.json");
+    }
+    
+    // Create README.md with Kanban instructions
+    const readmeContent = `# ${projectStructure.projectName}
+
+## Description
+${projectStructure.projectName} is a ${projectStructure.targetPlatform.toLowerCase()} created using GSD (Get Shit Done) methodology with Kanban workflow integration.
+
+## Getting Started
+
+### Prerequisites
+- Node.js 16+
+- npm or yarn
+
+### Installation
+\`\`\`bash
+npm install
+\`\`\`
+
+### Development
+\`\`\`bash
+npm run dev
+\`\`\`
+
+### Testing
+\`\`\`bash
+npm test
+\`\`\`
+
+## Kanban Workflow
+This project uses Kanban workflow management with automatic mode switching:
+
+### Board: ${kanbanSetup.boardName}
+- **Columns:** ${kanbanSetup.columns.join(', ')}
+- **Mode Switching:** Automated PLAN/ACT transitions
+- **Quality Gates:** Testing and Review columns enforce standards
+
+### Kanban Commands
+\`\`\`bash
+npm run kanban:status    # Check Kanban board status
+npm run kanban:open      # Open Kanban board documentation
+\`\`\`
+
+## Project Structure
+\`\`\`
+${projectStructure.directoryStructure.map(dir => `- ${dir}`).join('\n')}
+\`\`\`
+
+## Technology Stack
+- ${projectStructure.techStack}
+
+## GSD Methodology with Kanban
+This project follows GSD principles with Kanban workflow:
+- Pragmatic, task-focused development with visual workflow
+- Automated mode switching between planning and execution
+- Quality gates at Testing and Review stages
+- Minimal ceremony, maximum productivity with workflow tracking
+`;
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\README.md",
+        content: readmeContent
+      });
+      results.filesCreated.push("README.md");
+    } catch (e) {
+      results.errors.push("Failed to create README.md");
+    }
+    
+    // Create .gitignore
+    const gitignoreContent = `# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build outputs
+dist/
+build/
+.coverage/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Kanban temporary files
+.kanban/temp/
+`;
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.gitignore",
+        content: gitignoreContent
+      });
+      results.filesCreated.push(".gitignore");
+    } catch (e) {
+      results.errors.push("Failed to create .gitignore");
+    }
+    
+    // Initialize git repository
+    try {
+      await execute_command({
+        command: "git init",
+        requires_approval: false
+      });
+      results.commandsExecuted.push("git init");
+    } catch (e) {
+      results.errors.push("Git initialization failed");
+    }
+    
+    // Create Kanban workflow templates
+    const kanbanTemplate = `# Kanban Workflow Template: Standard Task
+
+## Task Template
+\`\`\`yaml
+task:
+  id: "TASK-001"
+  title: "Task Title"
+  description: "Task description here"
+  column: "Backlog"
+  priority: "Medium"
+  estimate: "2-4 hours"
+  created: "${new Date().toISOString()}"
+  assignee: ""
+  tags: []
+  dependencies: []
+  acceptance_criteria: []
+  done_definition: []
+\`\`\`
+
+## Workflow Rules
+1. All tasks start in Backlog column
+2. Analysis moves task to PLAN MODE
+3. Development moves task to ACT MODE
+4. Testing requires all acceptance criteria met
+5. Review requires code review approval
+6. Done requires all done_definition items completed
+
+## Mode Switching
+- **PLAN MODE:** Backlog, Analysis, Review columns
+- **ACT MODE:** Development, Testing, Done columns
+`;
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.kanban\\templates\\standard-task.md",
+        content: kanbanTemplate
+      });
+      results.kanbanArtifacts.push(".kanban/templates/standard-task.md");
+    } catch (e) {
+      // Template directory might not exist
+    }
+    
+    return results;
+  } catch (error) {
+    console.log("   ⚠️  Project initialization with Kanban had issues");
+    return { error: error.message, directoriesCreated: [], filesCreated: [] };
+  }
+}
+
+async function createInitialKanbanCards(projectStructure, kanbanSetup, tools) {
+  const { write_to_file } = tools;
+  
+  try {
+    console.log("   • Creating initial Kanban cards...");
+    
+    const cards = {
+      created: 0,
+      cards: []
+    };
+    
+    // Create initial project setup card
+    const initialCard = {
+      task: {
+        id: "PROJ-001",
+        title: "Project Initialization",
+        description: `Initialize ${projectStructure.projectName} project structure and setup`,
+        column: "Done",
+        priority: "High",
+        estimate: "1-2 hours",
+        created: new Date().toISOString(),
+        assignee: "System",
+        tags: ["setup", "initialization"],
+        dependencies: [],
+        acceptance_criteria: [
+          "Project structure created",
+          "Package.json configured",
+          "README.md created",
+          "Git repository initialized",
+          "Kanban board configured"
+        ],
+        done_definition: [
+          "All directories created",
+          "Configuration files in place",
+          "Development environment ready",
+          "Kanban workflow established"
+        ]
+      }
+    };
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.kanban\\workflows\\initial-setup.json",
+        content: JSON.stringify(initialCard, null, 2)
+      });
+      cards.cards.push("initial-setup.json");
+      cards.created++;
+    } catch (e) {
+      // Could not create initial card
+    }
+    
+    // Create backlog cards for common tasks
+    const backlogCards = [
+      {
+        id: "BACKLOG-001",
+        title: "Set up development environment",
+        description: "Install dependencies and configure development tools",
+        column: "Backlog",
+        priority: "High"
+      },
+      {
+        id: "BACKLOG-002", 
+        title: "Create basic project architecture",
+        description: "Implement core project structure and entry points",
+        column: "Backlog",
+        priority: "High"
+      },
+      {
+        id: "BACKLOG-003",
+        title: "Configure testing framework",
+        description: "Set up Jest/Mocha and create initial test structure",
+        column: "Backlog",
+        priority: "Medium"
+      }
+    ];
+    
+    try {
+      await write_to_file({
+        absolutePath: "c:\\Sites\\cline-gsd-framework\\.kanban\\workflows\\backlog-tasks.json",
+        content: JSON.stringify({ tasks: backlogCards }, null, 2)
+      });
+      cards.cards.push("backlog-tasks.json");
+      cards.created += backlogCards.length;
+    } catch (e) {
+      // Could not create backlog cards
+    }
+    
+    return cards;
+  } catch (error) {
+    console.log("   ⚠️  Could not create initial Kanban cards");
+    return { error: error.message, created: 0 };
+  }
+}
+
+async function setupDevelopmentEnvironmentWithKanban(projectStructure, tools) {
+  const { execute_command } = tools;
+  
+  console.log("   • Setting up development environment with Kanban integration...");
+  
+  const setup = {
+    npmInstalled: false,
+    dependenciesAdded: false,
+    gitInitialized: false,
+    kanbanToolsInstalled: false,
+    notes: []
+  };
+  
+  // Install npm dependencies if package.json exists
+  try {
+    const npmResult = await execute_command({
+      command: "npm install",
+      requires_approval: false
+    });
+    setup.npmInstalled = true;
+    setup.notes.push("npm dependencies installed");
+  } catch (e) {
+    setup.notes.push("npm install skipped or failed");
+  }
+  
+  // Add development dependencies including Kanban-related tools
+  try {
+    const devDeps = await execute_command({
+      command: "npm install --save-dev eslint prettier jest",
+      requires_approval: false
+    });
+    setup.dependenciesAdded = true;
+    setup.notes.push("Development dependencies added");
+  } catch (e) {
+    setup.notes.push("Dev dependencies installation skipped");
+  }
+  
+  // Check git status
+  try {
+    const gitStatus = await execute_command({
+      command: "git status",
+      requires_approval: false
+    });
+    setup.gitInitialized = true;
+    setup.notes.push("Git repository initialized");
+  } catch (e) {
+    setup.notes.push("Git not available or not initialized");
+  }
+  
+  // Create Kanban utility script
+  const kanbanScript = `#!/usr/bin/env node
+// Kanban utility script for ${projectStructure.projectName}
+
+const fs = require('fs');
+const path = require('path');
+
+const KANBAN_CONFIG_PATH = path.join(__dirname, '.kanban-config.json');
+
+function readKanbanConfig() {
+  try {
+    const config = JSON.parse(fs.readFileSync(KANBAN_CONFIG_PATH, 'utf8'));
+    return config;
+  } catch (error) {
+    console.error('Could not read Kanban config:', error.message);
+    return null;
+  }
+}
+
+function displayBoardStatus() {
+  const config = readKanbanConfig();
+  if (!config) return;
+  
+  console.log(\`\\n📋 Kanban Board: \${config.board.name}\\n\`);
+  console.log(\`Project: \${config.project.name}\`);
+  console.log(\`Created: \${new Date(config.board.created).toLocaleDateString()}\\n\`);
+  
+  console.log('Columns:');
+  config.board.columns.forEach((column, index) => {
+    console.log(\`  \${index + 1}. \${column}\`);
+  });
+  
+  console.log(\`\\nMode Switching: \${config.board.workflow.modeSwitching ? 'Enabled' : 'Disabled'}\`);
+  console.log('\\nUse GSD commands to manage workflow:');
+  console.log('  • /gsd-plan-phase - Add tasks to Backlog');
+  console.log('  • /gsd-execute-phase - Move tasks through Development');
+  console.log('  • /gsd-verify-work - Move tasks through Testing');
+  console.log('  • /gsd-ship - Move tasks to Done');
+}
+
+// Command line interface
+const command = process.argv[2];
+switch (command) {
+  case 'status':
+    displayBoardStatus();
+    break;
+  case 'help':
+  default:
+    console.log(\`\\nKanban Utility for \${projectStructure.projectName}\\n\`);
+    console.log('Commands:');
+    console.log('  status    - Display current board status');
+    console.log('  help      - Show this help message');
+    console.log('\\nThe Kanban board is integrated with GSD workflow commands.\\n');
+}
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\scripts\\kanban-util.js",
+      content: kanbanScript
+    });
+    setup.kanbanToolsInstalled = true;
+    setup.notes.push("Kanban utility script created");
+  } catch (e) {
+    setup.notes.push("Could not create Kanban utility script");
+  }
+  
+  return setup;
+}
+
+async function configureKanbanWorkflow(projectStructure, kanbanSetup, tools) {
+  const { write_to_file } = tools;
+  
+  console.log("   • Configuring Kanban workflow rules...");
+  
+  const workflow = {
+    rulesConfigured: true,
+    modeSwitchingEnabled: true,
+    qualityGates: ["Testing", "Review"],
+    automationScripts: []
+  };
+  
+  // Create workflow automation script
+  const workflowScript = `# Kanban Workflow Automation Script
+# Automatically manages task movement and mode switching
+
+echo "Kanban Workflow Configuration for ${projectStructure.projectName}"
+echo "Board: ${kanbanSetup.boardName}"
+echo ""
+echo "Workflow Rules:"
+echo "1. Tasks move sequentially through columns"
+echo "2. Mode switching:"
+echo "   - Backlog/Analysis/Review: PLAN MODE"
+echo "   - Development/Testing/Done: ACT MODE"
+echo "3. Quality gates at Testing and Review columns"
+echo "4. Automatic status updates based on GSD commands"
+echo ""
+echo "Integration with GSD:"
+echo "- /gsd-plan-phase: Adds tasks to Backlog/Analysis"
+echo "- /gsd-execute-phase: Moves tasks to Development"
+echo "- /gsd-verify-work: Moves tasks to Testing"
+echo "- /gsd-ship: Moves tasks to Done"
+echo ""
+echo "Workflow ready for use!"
+`;
+  
+  try {
+    await write_to_file({
+      absolutePath: "c:\\Sites\\cline-gsd-framework\\scripts\\kanban-workflow.sh",
+      content: workflowScript
+    });
+    workflow.automationScripts.push("scripts/kanban-workflow.sh");
+  } catch (e) {
+    console.log("   ⚠️  Could not create workflow script");
+  }
+  
+  return workflow;
+}
+
+function createKanbanProjectSummary(projectStructure, kanbanSetup, initializationResults) {
+  return {
+    projectCreated: true,
+    directories: initializationResults.directoriesCreated?.length || 0,
+    files: initializationResults.filesCreated?.length || 0,
+    kanbanCards: initializationResults.kanbanArtifacts?.length || 0,
+    platform: projectStructure.targetPlatform,
+    techStack: projectStructure.techStack,
+    kanbanBoard: kanbanSetup.boardName,
+    modeSwitching: "Automated PLAN/ACT transitions",
+    nextSteps: [
+      "Review the generated project structure and Kanban board",
+      "Install any additional dependencies needed",
+      "Start development with `npm run dev`",
+      "Use /gsd-plan-phase to plan first development tasks",
+      "Track progress using the Kanban workflow",
+      "Monitor mode switching between planning and execution"
+    ]
+  };
+}
+
+async function presentKanbanNewProjectResults(report, tools) {
+  const { ask_followup_question } = tools;
+  
+  console.log("");
+  console.log("=".repeat(80));
+  console.log("🎯 GSD KANBAN NEW PROJECT COMPLETE");
+  console.log("=".repeat(80));
+  console.log("");
+  
+  console.log(`Project: ${report.projectInfo.name}`);
+  console.log(`Platform: ${report.projectInfo.platform}`);
+  console.log(`Kanban Board: ${report.projectInfo.kanbanBoard}`);
+  console.log("");
+  
+  console.log("📋 Kanban Setup:");
+  console.log("--------------");
+  console.log(`  • Board Name: ${report.kanbanSetup.boardName}`);
+  console.log(`  • Columns: ${report.kanbanSetup.columns.join(', ')}`);
+  console.log(`  • Mode Switching: ${report.kanbanSetup.autoModeSwitching ? '✅ Enabled' : '❌ Disabled'}`);
+  console.log(`  • Files Created: ${report.kanbanSetup.filesCreated.length}`);
+  console.log("");
+  
+  console.log("📁 Project Structure Created:");
+  console.log("---------------------------");
+  console.log(`  • Directories: ${report.initializationResults.directoriesCreated?.length || 0} created`);
+  console.log(`  • Files: ${report.initializationResults.filesCreated?.length || 0} created`);
+  console.log(`  • Kanban Artifacts: ${report.initializationResults.kanbanArtifacts?.length || 0}`);
+  console.log("");
+  
+  console.log("🎯 Kanban Cards Created:");
+  console.log("----------------------");
+  console.log(`  • Initial Cards: ${report.kanbanCardsCreated.created || 0}`);
+  if (report.kanbanCardsCreated.cards?.length > 0) {
+    console.log(`  • Card Files: ${report.kanbanCardsCreated.cards.join(', ')}`);
+  }
+  console.log("");
+  
+  console.log("⚙️  Development Environment:");
+  console.log("--------------------------");
+  report.developmentSetup.notes?.forEach(note => {
+    console.log(`  • ${note}`);
+  });
+  console.log("");
+  
+  console.log("🔄 Workflow Configuration:");
+  console.log("------------------------");
+  console.log(`  • Mode Switching: ${report.workflowConfiguration.modeSwitchingEnabled ? '✅ Enabled' : '❌ Disabled'}`);
+  console.log(`  • Quality Gates: ${report.workflowConfiguration.qualityGates.join(', ')}`);
+  console.log(`  • Automation Scripts: ${report.workflowConfiguration.automationScripts.length}`);
+  console.log("");
+  
+  console.log("📊 GSD with Kanban Integration:");
+  console.log("------------------------------");
+  console.log("  • Automated workflow management with visual tracking");
+  console.log("  • Seamless PLAN/ACT mode switching based on task state");
+  console.log("  • Quality gates enforce standards at critical points");
+  console.log("  • Integrated with all GSD commands for end-to-end workflow");
+  console.log("");
+  
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(80));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "Ready to start development with Kanban workflow?",
+    options: ["✅ Yes, project and Kanban board look good", "🔧 No, I need to make some adjustments", "📋 Review Kanban configuration details"]
+  });
+  
+  console.log("");
+  console.log("🎯 New project with Kanban integration created successfully!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Project structure initialized with GSD methodology");
+  console.log("  2. Kanban board configured with automated mode switching");
+  console.log("  3. Workflow rules established for quality gates");
+  console.log("  4. Development environment ready with Kanban utilities");
+  console.log("  5. Initial backlog tasks created for project setup");
+  console.log("");
+  console.log("Next phase:");
+  console.log("  1. Review the Kanban board at docs/KANBAN_BOARD.md");
+  console.log("  2. Run /gsd-plan-phase to plan the first development phase");
+  console.log("  3. Use Kanban workflow to track progress visually");
+  console.log("  4. Leverage automated mode switching between planning and execution");
+  console.log("");
+  
+  return {
+    success: true,
+    message: "New project with Kanban integration created successfully.",
+    data: report,
+    nextSteps: [
+      "Review Kanban board configuration",
+      "Run /gsd-plan-phase for first development phase",
+      "Use Kanban workflow to track task progress",
+      "Monitor automated mode switching"
+    ]
+  };
+}

@@ -1,0 +1,140 @@
+{
+  "version": "2.0.0",
+  "generated": "2026-04-03T19:26:41.692Z",
+  "totalCommands": 16,
+  "commands": [
+    {
+      "name": "architect-builder",
+      "description": "Converted from architect-builder.md",
+      "category": "other",
+      "file": "architect-builder.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "atomic-ui-factory",
+      "description": "Converted from atomic-ui-factory.md",
+      "category": "other",
+      "file": "atomic-ui-factory.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-execute-phase",
+      "description": "Converted from gsd-execute-phase.md",
+      "category": "core-workflows",
+      "file": "gsd-execute-phase.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-inventory",
+      "description": "Converted from gsd-inventory.md",
+      "category": "core-workflows",
+      "file": "gsd-inventory.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-kanban-inventory",
+      "description": "Converted from gsd-kanban-inventory.md",
+      "category": "kanban-integration",
+      "file": "gsd-kanban-inventory.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-kanban-new-project",
+      "description": "Converted from gsd-kanban-new-project.md",
+      "category": "kanban-integration",
+      "file": "gsd-kanban-new-project.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-new-project",
+      "description": "Converted from gsd-new-project.md",
+      "category": "core-workflows",
+      "file": "gsd-new-project.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-plan-phase",
+      "description": "Converted from gsd-plan-phase.md",
+      "category": "core-workflows",
+      "file": "gsd-plan-phase.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-ship",
+      "description": "Converted from gsd-ship.md",
+      "category": "core-workflows",
+      "file": "gsd-ship.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "gsd-verify-work",
+      "description": "Converted from gsd-verify-work.md",
+      "category": "core-workflows",
+      "file": "gsd-verify-work.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "multi-agent-handoff",
+      "description": "Converted from multi-agent-handoff.md",
+      "category": "other",
+      "file": "multi-agent-handoff.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "project-sentinel",
+      "description": "Converted from project-sentinel.md",
+      "category": "other",
+      "file": "project-sentinel.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "recursive-improver",
+      "description": "Converted from recursive-improver.md",
+      "category": "other",
+      "file": "recursive-improver.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "root-cause-protocol",
+      "description": "Converted from root-cause-protocol.md",
+      "category": "other",
+      "file": "root-cause-protocol.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "schema-first-api-builder",
+      "description": "Converted from schema-first-api-builder.md",
+      "category": "other",
+      "file": "schema-first-api-builder.cline",
+      "tags": [],
+      "aliases": []
+    },
+    {
+      "name": "senior-reviewer",
+      "description": "Converted from senior-reviewer.md",
+      "category": "other",
+      "file": "senior-reviewer.cline",
+      "tags": [],
+      "aliases": []
+    }
+  ],
+  "categories": {
+    "core-workflows": 6,
+    "kanban-integration": 2,
+    "other": 8
+  }
+}

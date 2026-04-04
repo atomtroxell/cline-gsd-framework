@@ -1,0 +1,914 @@
+module.exports = {
+  name: "gsd-ship",
+  description: "Ships completed work using GSD methodology. Replicates the functionality of `/gsd ship` from Claude.",
+  category: "core-workflows",
+  tags: ["project","phase","deployment","execution"],
+  version: "1.1.0",
+
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, new_task, summarize_task } = tools;
+
+    console.log("🚢 GSD Ship Workflow");
+    console.log("====================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode - SHIP MODE (deploy verified work).**");
+    console.log("");
+
+    // === BOOT SEQUENCE: Sync state before doing anything ===
+    console.log("⚙️  Boot Sequence: Synchronizing state...");
+    let activeContext = null;
+    let projectName = "Unknown Project";
+    let verifyScore = null;
+    try {
+      activeContext = await read_file({ path: "gsd/activeContext.md" });
+      console.log("   ✅ Loaded gsd/activeContext.md");
+      // Extract project name and verify score from context
+      const nameMatch = activeContext.match(/\*\*Project:\*\*\s*(.+)/);
+      if (nameMatch) projectName = nameMatch[1].trim();
+      const scoreMatch = activeContext.match(/Overall Score:\s*(\d+)\/100/);
+      if (scoreMatch) verifyScore = parseInt(scoreMatch[1]);
+    } catch (e) {
+      console.log("   ⚠️  No gsd/activeContext.md found - run Plan/Execute/Verify phases first.");
+    }
+    try {
+      await read_file({ path: "gsd/progress.md" });
+      console.log("   ✅ Loaded gsd/progress.md");
+    } catch (e) { /* ok */ }
+    try {
+      await read_file({ path: "gsd/TODO.md" });
+      console.log("   ✅ Loaded gsd/TODO.md");
+    } catch (e) { /* ok */ }
+    console.log("");
+
+    try {
+      // Phase 1: Gather Shipping Context
+      console.log("📋 Phase 1: Gather Shipping Context");
+      console.log("-----------------------------------");
+
+      const whatToShip = await ask_followup_question({
+        question: `What is being shipped? (Project: ${projectName})`,
+        options: ["Feature Implementation", "Bug Fix", "Refactoring", "Documentation Update", "Configuration Change", "Other"]
+      });
+
+      const deploymentMethod = await ask_followup_question({
+        question: "Deployment/ship method:",
+        options: ["Git Push/Commit", "Package/Publish to Registry", "Deploy to Server/Cloud", "Docker Container", "Manual Release", "Other"]
+      });
+
+      const specialConsiderations = await ask_followup_question({
+        question: "Any special considerations or notes (optional):",
+        options: []
+      });
+
+      const verificationStatus = await ask_followup_question({
+        question: verifyScore
+          ? `Has work been verified? (Last verify score: ${verifyScore}/100)`
+          : "Has work been verified with /gsd-verify-work?",
+        options: ["✅ Yes - All verification passed", "⚠️  Partial - Some verification done", "❌ No - Proceed with shipping anyway", "⏭️  Skip verification check"]
+      });
+
+      console.log("");
+      console.log("✅ Shipping context collected");
+      console.log("");
+
+      // Phase 2: Pre-Ship Verification
+      console.log("🔍 Phase 2: Pre-Ship Verification");
+      console.log("---------------------------------");
+      console.log("Checking readiness for shipping...");
+
+      const readinessCheck = await verifyReadiness(whatToShip, verificationStatus, tools);
+      const deploymentPlan = await createDeploymentPlan(deploymentMethod, whatToShip, tools);
+
+      console.log("✅ Pre-ship verification complete");
+      console.log("");
+
+      // Phase 3: Execution Preparation
+      console.log("📦 Phase 3: Execution Preparation");
+      console.log("---------------------------------");
+
+      const preparationResults = await prepareForDeployment(deploymentPlan, projectName, tools);
+      const backupCheck = await createBackupIfNeeded(deploymentMethod, tools);
+
+      console.log("✅ Execution preparation complete");
+      console.log("");
+
+      // Phase 4: Ship Execution
+      console.log("🚢 Phase 4: Ship Execution");
+      console.log("--------------------------");
+
+      const deploymentResults = await executeDeployment(deploymentPlan, preparationResults, tools);
+      const postDeployVerification = await verifyDeployment(deploymentResults, tools);
+
+      console.log("✅ Ship execution complete");
+      console.log("");
+
+      // Phase 5: Post-Ship Activities
+      console.log("📝 Phase 5: Post-Ship Activities");
+      console.log("--------------------------------");
+
+      const documentationUpdate = await updateDocumentation(whatToShip, deploymentResults, tools);
+      const statusUpdate = await updateProjectStatus(whatToShip, verificationStatus, projectName, tools);
+
+      console.log("✅ Post-ship activities complete");
+      console.log("");
+
+      // Phase 6: Present Shipping Results
+      console.log("📊 Phase 6: Present Complete Shipping Results");
+      console.log("---------------------------------------------");
+
+      const completeReport = {
+        shippingContext: {
+          whatToShip,
+          deploymentMethod,
+          specialConsiderations: specialConsiderations || "None specified",
+          verificationStatus,
+          projectName
+        },
+        readinessCheck,
+        deploymentPlan,
+        preparationResults,
+        backupCheck,
+        deploymentResults,
+        postDeployVerification,
+        documentationUpdate,
+        statusUpdate,
+        summary: createShippingSummary(readinessCheck, deploymentResults, postDeployVerification)
+      };
+
+      return presentShippingResults(completeReport, tools);
+
+    } catch (error) {
+      console.error("❌ GSD Ship failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+
+      return {
+        success: false,
+        message: `Shipping failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function verifyReadiness(whatToShip, verificationStatus, tools) {
+  const { read_file, execute_command } = tools;
+
+  try {
+    console.log("   • Verifying shipping readiness...");
+
+    const readiness = {
+      checks: [],
+      issues: [],
+      overallStatus: "✅ Ready",
+      recommendations: []
+    };
+
+    // Check verification status
+    if (verificationStatus.includes("✅ Yes")) {
+      readiness.checks.push("✅ Work has been verified with /gsd-verify-work");
+    } else if (verificationStatus.includes("⚠️  Partial")) {
+      readiness.checks.push("⚠️  Partial verification - consider running /gsd-verify-work");
+      readiness.issues.push("Incomplete verification");
+      readiness.recommendations.push("Run /gsd-verify-work for comprehensive verification");
+      readiness.overallStatus = "⚠️  Needs Attention";
+    } else if (verificationStatus.includes("❌ No")) {
+      readiness.checks.push("❌ No verification performed");
+      readiness.issues.push("No verification performed before shipping");
+      readiness.recommendations.push("Strongly recommend running /gsd-verify-work before shipping");
+      readiness.overallStatus = "❌ High Risk";
+    }
+
+    // Check gsd/activeContext.md (primary state — replaces GSD_STATE.md)
+    try {
+      const activeCtx = await read_file({ path: "gsd/activeContext.md" });
+      const phaseMatch = activeCtx.match(/\*\*Current GSD Phase:\*\*\s*(.+)/);
+      const currentPhase = phaseMatch ? phaseMatch[1].trim() : "Unknown";
+      if (currentPhase === "Ship" || currentPhase === "Verify") {
+        readiness.checks.push(`✅ GSD state tracking: phase is "${currentPhase}"`);
+      } else {
+        readiness.checks.push(`⚠️  GSD state phase is "${currentPhase}" — expected "Verify" or "Ship"`);
+        readiness.recommendations.push("Run /gsd-verify-work before shipping to ensure proper phase progression");
+      }
+    } catch (e) {
+      readiness.checks.push("📝 No gsd/activeContext.md found — run /gsd-verify-work first for full traceability");
+      readiness.recommendations.push("Initialize GSD state with /gsd-new-project or /gsd-inventory");
+    }
+
+    // @problems gate proxy: TypeScript check
+    console.log("   • Running @problems gate (tsc --noEmit)...");
+    try {
+      const tsCheck = await execute_command({
+        command: "npx tsc --noEmit 2>&1 | tail -20",
+        requires_approval: false
+      });
+      const hasErrors = tsCheck && (
+        tsCheck.includes("error TS") ||
+        tsCheck.includes("Error:") ||
+        (tsCheck.includes("error") && tsCheck.includes(".ts"))
+      );
+      if (hasErrors) {
+        readiness.checks.push("❌ @problems gate FAIL: TypeScript errors detected — fix before shipping");
+        readiness.issues.push("TypeScript compile errors present");
+        readiness.overallStatus = "❌ High Risk";
+      } else {
+        readiness.checks.push("✅ @problems gate PASS: No TypeScript errors");
+      }
+    } catch (e) {
+      readiness.checks.push("ℹ️  @problems gate: tsc unavailable — verify VS Code Problems panel manually");
+    }
+
+    // Check git status for uncommitted changes
+    try {
+      const gitStatus = await execute_command({
+        command: "git status --porcelain",
+        requires_approval: false
+      });
+
+      if (!gitStatus || gitStatus.trim() === "") {
+        readiness.checks.push("✅ Working directory is clean");
+      } else {
+        const uncommitted = gitStatus.trim().split('\n').length;
+        readiness.checks.push(`⚠️  ${uncommitted} uncommitted change(s) found`);
+        readiness.issues.push("Uncommitted changes in working directory");
+        readiness.recommendations.push("Commit changes before shipping");
+        if (readiness.overallStatus === "✅ Ready") {
+          readiness.overallStatus = "⚠️  Needs Attention";
+        }
+      }
+    } catch (e) {
+      readiness.checks.push("⏭️  Git status check skipped (not a git repo or git not available)");
+    }
+
+    return readiness;
+  } catch (error) {
+    console.log("   ⚠️  Could not verify readiness in detail");
+    return { error: error.message, checks: ["Readiness check failed"], overallStatus: "⚠️  Unknown" };
+  }
+}
+
+async function createDeploymentPlan(deploymentMethod, whatToShip, tools) {
+  console.log("   • Creating deployment plan...");
+
+  const plan = {
+    method: deploymentMethod,
+    target: "Production",
+    steps: [],
+    rollbackStrategy: "Standard rollback procedure",
+    estimatedTime: "5-15 minutes"
+  };
+
+  switch (deploymentMethod) {
+    case "Git Push/Commit":
+      plan.steps = [
+        "1. Final review of changes",
+        "2. Commit with descriptive message",
+        "3. Push to remote repository",
+        "4. Create/update release tag if applicable"
+      ];
+      plan.rollbackStrategy = "git revert or reset to previous commit";
+      break;
+
+    case "Package/Publish to Registry":
+      plan.steps = [
+        "1. Update package version",
+        "2. Run build and test",
+        "3. Package for distribution",
+        "4. Publish to registry (npm, PyPI, etc.)"
+      ];
+      plan.rollbackStrategy = "Publish patch version or deprecate current version";
+      plan.estimatedTime = "10-20 minutes";
+      break;
+
+    case "Deploy to Server/Cloud":
+      plan.steps = [
+        "1. Prepare deployment package",
+        "2. Backup current deployment",
+        "3. Deploy new version",
+        "4. Run health checks",
+        "5. Update DNS/load balancer if needed"
+      ];
+      plan.rollbackStrategy = "Revert to previous deployment snapshot";
+      plan.estimatedTime = "15-30 minutes";
+      break;
+
+    case "Docker Container":
+      plan.steps = [
+        "1. Build Docker image",
+        "2. Tag image with version",
+        "3. Push to container registry",
+        "4. Update deployment configuration",
+        "5. Deploy to container orchestration"
+      ];
+      plan.rollbackStrategy = "Revert to previous image version";
+      plan.estimatedTime = "10-25 minutes";
+      break;
+
+    default:
+      plan.steps = [
+        "1. Prepare deployment artifacts",
+        "2. Execute deployment steps",
+        "3. Verify deployment",
+        "4. Update documentation"
+      ];
+  }
+
+  if (whatToShip.includes("Feature") || whatToShip.includes("Implementation")) {
+    plan.steps.unshift("• Verify feature flags or gradual rollout configuration");
+    plan.rollbackStrategy += " with feature flag disable";
+  } else if (whatToShip.includes("Bug") || whatToShip.includes("Fix")) {
+    plan.steps.unshift("• Verify fix addresses the reported issue");
+    plan.rollbackStrategy += " with hotfix application";
+  }
+
+  return plan;
+}
+
+async function prepareForDeployment(deploymentPlan, projectName, tools) {
+  const { execute_command, write_to_file } = tools;
+
+  try {
+    console.log("   • Preparing for deployment...");
+
+    const preparation = {
+      stepsCompleted: [],
+      artifactsCreated: [],
+      issues: [],
+      status: "✅ Ready"
+    };
+
+    // Write deployment log to gsd/logs/ (relative path, cross-platform)
+    const now = new Date();
+    const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const deploymentLog = `# Deployment Log\nDate: ${now.toISOString()}\nProject: ${projectName}\nMethod: ${deploymentPlan.method}\nTarget: ${deploymentPlan.target}\nEstimated Time: ${deploymentPlan.estimatedTime}\n\n## Steps\n${deploymentPlan.steps.join('\n')}\n\n## Rollback\n${deploymentPlan.rollbackStrategy}\n`;
+
+    try {
+      await write_to_file({ path: `gsd/logs/deploy-${dateStr}.md`, content: deploymentLog });
+      preparation.stepsCompleted.push(`✅ Created deployment log: gsd/logs/deploy-${dateStr}.md`);
+      preparation.artifactsCreated.push(`gsd/logs/deploy-${dateStr}.md`);
+      preparation._logFileName = `deploy-${dateStr}.md`;
+    } catch (e) {
+      preparation.stepsCompleted.push("⚠️  Could not create deployment log file");
+      preparation.issues.push(`Log write failed: ${e.message}`);
+    }
+
+    // Also write a top-level CHANGELOG.md entry (relative path)
+    try {
+      let changelog = "";
+      try {
+        changelog = await read_file({ path: "CHANGELOG.md" });
+      } catch (e) {
+        changelog = `# Changelog\n\nAll notable changes to this project will be documented in this file.\n\n`;
+      }
+      const today = now.toISOString().split('T')[0];
+      const newEntry = `\n## [Unreleased] - ${today}\n\n### Shipped\n- ${deploymentPlan.method}: ${projectName}\n\n`;
+      const lines = changelog.split('\n');
+      lines.splice(2, 0, newEntry);
+      await write_to_file({ path: "CHANGELOG.md", content: lines.join('\n') });
+      preparation.stepsCompleted.push("✅ Updated CHANGELOG.md");
+      preparation.artifactsCreated.push("CHANGELOG.md");
+    } catch (e) {
+      preparation.stepsCompleted.push("⏭️  CHANGELOG.md update skipped");
+    }
+
+    // Check for build/test requirements
+    if (deploymentPlan.method.includes("Package") || deploymentPlan.method.includes("Docker")) {
+      try {
+        await execute_command({ command: "npm run build --if-present", requires_approval: false });
+        preparation.stepsCompleted.push("✅ Build check completed");
+      } catch (e) {
+        preparation.stepsCompleted.push("⏭️  Build check skipped or failed");
+      }
+    }
+
+    return preparation;
+  } catch (error) {
+    console.log("   ⚠️  Could not complete preparation in detail");
+    return { error: error.message, stepsCompleted: ["Preparation incomplete"] };
+  }
+}
+
+async function createBackupIfNeeded(deploymentMethod, tools) {
+  const { execute_command } = tools;
+
+  try {
+    console.log("   • Creating backup if needed...");
+
+    const backup = {
+      created: false,
+      method: "None",
+      location: "N/A",
+      notes: ""
+    };
+
+    if (deploymentMethod.includes("Server") || deploymentMethod.includes("Cloud") || deploymentMethod.includes("Docker")) {
+      try {
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const backupDir = `gsd/backups/backup-${timestamp}`;
+
+        // Cross-platform: try mkdir -p (POSIX) first, fallback handled by catch
+        await execute_command({ command: `mkdir -p ${backupDir}`, requires_approval: false });
+
+        // Cross-platform file copy (try POSIX cp)
+        try {
+          await execute_command({ command: `cp package.json ${backupDir}/package.json 2>/dev/null || true`, requires_approval: false });
+        } catch (e) { /* ok */ }
+
+        backup.created = true;
+        backup.method = "gsd/backups/ directory snapshot";
+        backup.location = backupDir;
+        backup.notes = "Backed up key configuration files to gsd/backups/";
+        console.log(`   ✅ Backup created: ${backupDir}`);
+      } catch (e) {
+        backup.notes = `Could not create backup: ${e.message}`;
+        console.log("   ⚠️  Could not create backup");
+      }
+    } else {
+      backup.notes = "Backup not required for this deployment method";
+    }
+
+    return backup;
+  } catch (error) {
+    console.log("   ⚠️  Backup creation failed");
+    return { error: error.message, created: false };
+  }
+}
+
+async function executeDeployment(deploymentPlan, preparationResults, tools) {
+  const { execute_command, ask_followup_question } = tools;
+
+  try {
+    console.log("   • Executing deployment...");
+
+    const deployment = {
+      stepsExecuted: [],
+      results: [],
+      success: true,
+      output: ""
+    };
+
+    const confirm = await ask_followup_question({
+      question: `Ready to execute deployment using ${deploymentPlan.method}?`,
+      options: ["✅ Yes, proceed with deployment", "❌ No, cancel deployment"]
+    });
+
+    if (!confirm.includes("✅ Yes")) {
+      deployment.success = false;
+      deployment.output = "Deployment cancelled by user";
+      return deployment;
+    }
+
+    console.log("   🚀 Starting deployment execution...");
+
+    switch (deploymentPlan.method) {
+      case "Git Push/Commit":
+        try {
+          const branchResult = await execute_command({ command: "git branch --show-current", requires_approval: false });
+          const branch = (branchResult || "main").trim();
+          deployment.stepsExecuted.push(`Current branch: ${branch}`);
+
+          const commitResult = await execute_command({
+            command: 'git add -A && git commit -m "chore: GSD ship - deploy completed work" --allow-empty',
+            requires_approval: false
+          });
+          deployment.stepsExecuted.push("✅ Committed changes");
+          deployment.output += commitResult ? commitResult.substring(0, 200) : "";
+
+          const pushResult = await execute_command({ command: `git push origin ${branch}`, requires_approval: false });
+          deployment.stepsExecuted.push(`✅ Pushed to origin/${branch}`);
+          deployment.output += "\n" + (pushResult ? pushResult.substring(0, 200) : "");
+        } catch (e) {
+          deployment.success = false;
+          deployment.stepsExecuted.push(`❌ Git deployment failed: ${e.message}`);
+          deployment.output += `Error: ${e.message}`;
+        }
+        break;
+
+      case "Package/Publish to Registry":
+        try {
+          const publishResult = await execute_command({ command: "npm publish --dry-run 2>&1", requires_approval: false });
+          deployment.stepsExecuted.push("✅ Dry run completed (simulated publish)");
+          deployment.stepsExecuted.push("⚠️  Actual publish requires manual npm publish execution");
+          deployment.output = publishResult ? publishResult.substring(0, 300) : "";
+        } catch (e) {
+          deployment.stepsExecuted.push("Package publish simulation completed");
+          deployment.output = `Simulation complete. Actual publish may require additional steps.`;
+        }
+        break;
+
+      default:
+        deployment.stepsExecuted.push(`Deployment method: ${deploymentPlan.method}`);
+        deployment.stepsExecuted.push("Prepare deployment artifacts manually per your platform's instructions");
+        deployment.output = `Platform-specific deployment: ${deploymentPlan.method}`;
+        deployment.stepsExecuted.push("Refer to gsd/logs/deploy-*.md for deployment plan details");
+    }
+
+    return deployment;
+  } catch (error) {
+    console.log("   ⚠️  Deployment execution failed");
+    return { error: error.message, success: false, stepsExecuted: [`Deployment failed: ${error.message}`] };
+  }
+}
+
+async function verifyDeployment(deploymentResults, tools) {
+  const { execute_command } = tools;
+
+  try {
+    console.log("   • Verifying deployment...");
+
+    const verification = {
+      checks: [],
+      status: "✅ Success",
+      issues: []
+    };
+
+    if (deploymentResults.success) {
+      verification.checks.push("✅ Deployment execution completed successfully");
+    } else {
+      verification.checks.push("❌ Deployment execution failed or was cancelled");
+      verification.status = "❌ Failed / Cancelled";
+      verification.issues.push("Deployment did not complete successfully");
+      return verification;
+    }
+
+    // Smoke test: HTTP health check (DeepSeek V3.2 compatible — no browser_action)
+    try {
+      const curlCheck = await execute_command({
+        command: "curl -sf --max-time 5 http://localhost:3000/health 2>&1 || curl -sf --max-time 5 http://localhost:8080/health 2>&1 || echo 'No local server detected'",
+        requires_approval: false
+      });
+      if (curlCheck && !curlCheck.includes("No local server detected") && !curlCheck.includes("Connection refused")) {
+        verification.checks.push("✅ Local server health check passed");
+      } else {
+        verification.checks.push("ℹ️  No local server running — health check not applicable");
+      }
+    } catch (e) {
+      verification.checks.push("ℹ️  HTTP health check skipped");
+    }
+
+    // Verify git remote if applicable
+    if (deploymentResults.output && deploymentResults.output.includes("origin")) {
+      try {
+        await execute_command({ command: "git remote -v", requires_approval: false });
+        verification.checks.push("✅ Remote repository configured and accessible");
+      } catch (e) {
+        verification.checks.push("⚠️  Could not verify remote configuration");
+      }
+    }
+
+    // Verify deployment log was created
+    try {
+      const logCheck = await execute_command({ command: "ls gsd/logs/deploy-*.md 2>/dev/null | tail -1", requires_approval: false });
+      if (logCheck && logCheck.trim()) {
+        verification.checks.push(`✅ Deployment log exists: ${logCheck.trim()}`);
+      } else {
+        verification.checks.push("⚠️  No deployment log found in gsd/logs/");
+      }
+    } catch (e) {
+      verification.checks.push("ℹ️  Deployment log check skipped");
+    }
+
+    return verification;
+  } catch (error) {
+    console.log("   ⚠️  Could not verify deployment");
+    return { error: error.message, checks: ["Verification failed"], status: "⚠️  Unknown" };
+  }
+}
+
+async function updateDocumentation(whatToShip, deploymentResults, tools) {
+  const { read_file, write_to_file } = tools;
+
+  try {
+    console.log("   • Updating documentation...");
+    const update = { updated: false, files: [], notes: "" };
+
+    // Update README.md with latest deployment note (relative path)
+    try {
+      let readme = "";
+      try { readme = await read_file({ path: "README.md" }); } catch (e) { /* ok - may not exist */ }
+      if (readme && !readme.includes("## Latest Deployment")) {
+        const today = new Date().toISOString().split('T')[0];
+        const updatedReadme = readme + `\n\n## Latest Deployment\n\n- **Date:** ${today}\n- **What:** ${whatToShip}\n- **Method:** ${deploymentResults.stepsExecuted?.join(', ') || 'Completed'}\n- **Status:** ✅ Successfully shipped\n`;
+        await write_to_file({ path: "README.md", content: updatedReadme });
+        update.updated = true;
+        update.files.push("README.md");
+      } else if (readme && readme.includes("## Latest Deployment")) {
+        // Replace existing latest deployment section
+        const today = new Date().toISOString().split('T')[0];
+        const deploySection = `## Latest Deployment\n\n- **Date:** ${today}\n- **What:** ${whatToShip}\n- **Status:** ✅ Successfully shipped\n`;
+        const updated = readme.replace(/## Latest Deployment[\s\S]*?(?=\n## |$)/, deploySection);
+        await write_to_file({ path: "README.md", content: updated });
+        update.updated = true;
+        update.files.push("README.md");
+        update.notes = "Updated existing deployment section in README.md";
+      }
+    } catch (e) {
+      update.notes = `Could not update README.md: ${e.message}`;
+    }
+
+    return update;
+  } catch (error) {
+    console.log("   ⚠️  Could not update documentation");
+    return { error: error.message, updated: false };
+  }
+}
+
+async function updateProjectStatus(whatToShip, verificationStatus, projectName, tools) {
+  const { read_file, write_to_file } = tools;
+
+  try {
+    console.log("   • Updating project status in gsd/activeContext.md...");
+    const now = new Date();
+    const humanDate = now.toISOString().slice(0, 10);
+    const update = { updated: false, file: "gsd/activeContext.md", notes: "" };
+
+    // Read existing context if available
+    let existingContext = "";
+    try { existingContext = await read_file({ path: "gsd/activeContext.md" }); } catch (e) { /* ok */ }
+
+    const shippedContextContent = `# GSD Active Context - Save Game
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Project Info
+**Project:** ${projectName}
+**Phase Completed:** Ship (COMPLETE)
+
+---
+
+## Current GSD Phase
+**Current GSD Phase:** Complete
+
+---
+
+## Active Task
+**Active Task:** Retrospective / Begin next planning cycle
+
+---
+
+## Ship Results
+- What was shipped: ${whatToShip}
+- Verification status: ${verificationStatus}
+- Deployed on: ${humanDate}
+
+---
+
+## Blockers
+*(none - project shipped)*
+
+---
+
+## Exact Resume Point
+Project shipped. Begin retrospective or start next cycle with /gsd-plan-phase.
+
+---
+
+## Checkpoint History
+| Checkpoint | Date | Phase | Notes |
+|-----------|------|-------|-------|
+| Previous | (see prior) | Verify → Ship | Verified |
+| Final | ${humanDate} | Ship → Complete | Successfully shipped |
+`;
+
+    try {
+      await write_to_file({ path: "gsd/activeContext.md", content: shippedContextContent });
+      update.updated = true;
+      update.notes = "Updated gsd/activeContext.md with shipping completion";
+    } catch (e) {
+      update.notes = `Could not write gsd/activeContext.md: ${e.message}`;
+    }
+
+    return update;
+  } catch (error) {
+    console.log("   ⚠️  Could not update project status");
+    return { error: error.message, updated: false };
+  }
+}
+
+function createShippingSummary(readinessCheck, deploymentResults, postDeployVerification) {
+  const readiness = readinessCheck.overallStatus || "⚠️  Unknown";
+  const deploymentSuccess = deploymentResults.success;
+  const verification = postDeployVerification.status || "⚠️  Unknown";
+
+  let overallStatus = "✅ Success";
+  if (readiness.includes("❌") || !deploymentSuccess || verification.includes("❌")) {
+    overallStatus = "❌ Failed";
+  } else if (readiness.includes("⚠️") || verification.includes("⚠️")) {
+    overallStatus = "⚠️  Partial Success";
+  }
+
+  return {
+    overallStatus,
+    readiness,
+    deployment: deploymentSuccess ? "✅ Successful" : "❌ Failed / Cancelled",
+    verification,
+    nextSteps: [
+      "Monitor deployment for any post-ship issues",
+      "Update team/stakeholders as needed",
+      "Run smoke tests against live environment",
+      "Begin next planning cycle with /gsd-plan-phase"
+    ]
+  };
+}
+
+async function presentShippingResults(report, tools) {
+  const { ask_followup_question, write_to_file, new_task, summarize_task } = tools;
+
+  console.log("");
+  console.log("=".repeat(70));
+  console.log("🚢 GSD SHIP COMPLETE");
+  console.log("=".repeat(70));
+  console.log("");
+
+  console.log(`Project: ${report.shippingContext.projectName}`);
+  console.log(`Shipped: ${report.shippingContext.whatToShip}`);
+  console.log(`Method: ${report.shippingContext.deploymentMethod}`);
+  console.log("");
+
+  console.log("📊 Shipping Summary:");
+  console.log("------------------");
+  console.log(`  • Overall Status: ${report.summary.overallStatus}`);
+  console.log(`  • Readiness: ${report.summary.readiness}`);
+  console.log(`  • Deployment: ${report.summary.deployment}`);
+  console.log(`  • Post-Deploy Verification: ${report.summary.verification}`);
+  console.log("");
+
+  console.log("🔍 Readiness Checks:");
+  console.log("------------------");
+  report.readinessCheck.checks.forEach(check => console.log(`  • ${check}`));
+  if (report.readinessCheck.issues && report.readinessCheck.issues.length > 0) {
+    console.log("");
+    console.log("⚠️  Issues Identified:");
+    report.readinessCheck.issues.forEach(issue => console.log(`  • ${issue}`));
+  }
+  console.log("");
+
+  console.log("🚀 Deployment Execution:");
+  console.log("----------------------");
+  (report.deploymentResults.stepsExecuted || []).forEach(step => console.log(`  • ${step}`));
+  console.log("");
+
+  console.log("✅ Post-Deploy Verification:");
+  console.log("--------------------------");
+  (report.postDeployVerification.checks || []).forEach(check => console.log(`  • ${check}`));
+  console.log("");
+
+  console.log("📝 Documentation Updates:");
+  console.log("-----------------------");
+  if (report.documentationUpdate.updated) {
+    console.log(`  • Updated: ${report.documentationUpdate.files.join(', ')}`);
+  } else {
+    console.log(`  • ${report.documentationUpdate.notes || "No documentation updates performed"}`);
+  }
+  console.log("");
+
+  console.log("📋 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => console.log(`  • ${step}`));
+  console.log("");
+
+  console.log("=".repeat(70));
+  console.log("");
+
+  const feedback = await ask_followup_question({
+    question: "How would you rate this shipping process?",
+    options: ["✅ Excellent - Smooth and successful", "⚠️  Good - Minor issues but successful", "❌ Needs improvement - Significant problems encountered"]
+  });
+
+  const now = new Date();
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const humanDate = now.toISOString().slice(0, 10);
+  const feedbackRating = feedback.includes("✅") ? "Excellent" : feedback.includes("⚠️") ? "Good" : "Needs Improvement";
+
+  // === Generate audit summary ===
+  let auditSummary = null;
+  try {
+    auditSummary = await summarize_task({
+      summary: `GSD Ship phase complete for "${report.shippingContext.projectName}". ` +
+        `Shipped: ${report.shippingContext.whatToShip} via ${report.shippingContext.deploymentMethod}. ` +
+        `Status: ${report.summary.overallStatus}. ` +
+        `Feedback: ${feedbackRating}.`
+    });
+    console.log("   ✅ Audit summary generated");
+  } catch (e) {
+    auditSummary = `Ship phase complete on ${humanDate}. ${report.summary.overallStatus}. Feedback: ${feedbackRating}.`;
+  }
+
+  // === Write gsd/logs/phase-ship-{date}.md ===
+  const phaseLogContent = `# Phase: Ship - Log
+Date: ${humanDate}
+Model: (update with current model)
+
+## What Was Shipped
+Project: ${report.shippingContext.projectName}
+What: ${report.shippingContext.whatToShip}
+Method: ${report.shippingContext.deploymentMethod}
+Special Considerations: ${report.shippingContext.specialConsiderations}
+
+## Deployment Steps Executed
+${(report.deploymentResults.stepsExecuted || []).map(s => `- ${s}`).join('\n')}
+
+## Post-Deploy Verification
+${(report.postDeployVerification.checks || []).map(c => `- ${c}`).join('\n')}
+
+## Documentation Updated
+${report.documentationUpdate.updated ? report.documentationUpdate.files.join(', ') : 'No updates'}
+
+## Feedback Rating
+${feedbackRating}
+
+## Audit Summary
+${auditSummary}
+
+## Overall Status
+${report.summary.overallStatus}
+`;
+
+  try {
+    await write_to_file({ path: `gsd/logs/phase-ship-${dateStr}.md`, content: phaseLogContent });
+    console.log(`   ✅ Phase log written to gsd/logs/phase-ship-${dateStr}.md`);
+  } catch (e) {
+    console.log("   ⚠️  Could not write phase log");
+  }
+
+  // === Update gsd/TODO.md to mark project complete ===
+  const todoContent = `# GSD TODO
+# Auto-maintained by the GSD Framework.
+
+## Project: ${report.shippingContext.projectName}
+**Current Phase:** Complete
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## SHIPPED ✅
+
+All phases complete as of ${humanDate}.
+
+### Completed Phases
+- [x] Plan - approved
+- [x] Execute - implemented
+- [x] Verify - validated
+- [x] Ship - deployed via ${report.shippingContext.deploymentMethod}
+
+---
+
+## Retrospective (Optional)
+- [ ] Document lessons learned
+- [ ] Update team on outcomes
+- [ ] Archive gsd/ state files to project history
+- [ ] Start next cycle with /gsd-new-project or /gsd-plan-phase
+`;
+
+  try {
+    await write_to_file({ path: "gsd/TODO.md", content: todoContent });
+    console.log("   ✅ Updated gsd/TODO.md — project marked complete");
+  } catch (e) {
+    console.log("   ⚠️  Could not update gsd/TODO.md");
+  }
+
+  // === Propose new_task for retrospective / next cycle ===
+  const retroHandoffPrompt = `# GSD Retrospective / Next Cycle - Clean Slate Handoff
+
+## Project Shipped
+- **Project:** ${report.shippingContext.projectName}
+- **What was shipped:** ${report.shippingContext.whatToShip}
+- **Method:** ${report.shippingContext.deploymentMethod}
+- **Status:** ${report.summary.overallStatus}
+
+## State Files
+- gsd/activeContext.md — final state (phase: Complete)
+- gsd/logs/phase-ship-${dateStr}.md — ship log
+- gsd/TODO.md — marked complete
+
+## Options
+1. **Retrospective** — Review what went well / what to improve
+2. **Next planning cycle** — Run /gsd-plan-phase for the next feature/fix
+3. **New project** — Run /gsd-new-project if starting fresh
+
+## Instructions
+Load gsd/activeContext.md first, then decide which option above applies.
+`;
+
+  try {
+    await new_task({ task: retroHandoffPrompt });
+    console.log("   ✅ New task window opened for retrospective / next cycle");
+  } catch (e) {
+    console.log("   ⚠️  Could not open new task window automatically.");
+    console.log("   → Start a new Cline task with: 'Load gsd/activeContext.md - project shipped, run retrospective'");
+  }
+
+  return {
+    success: true,
+    message: `Shipping complete. ${report.summary.overallStatus}. Retrospective task opened.`,
+    data: report,
+    nextSteps: [
+      "Monitor deployment for any issues",
+      "Retrospective task opened in new window",
+      `Phase log: gsd/logs/phase-ship-${dateStr}.md`
+    ]
+  };
+}

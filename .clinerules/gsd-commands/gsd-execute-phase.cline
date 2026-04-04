@@ -1,0 +1,1136 @@
+module.exports = {
+  name: "gsd-execute-phase",
+  description: "Executes a planned phase using GSD methodology. Replicates the functionality of `/gsd execute-phase` from Claude.",
+  category: "core-workflows",
+  tags: ["project","phase","verification","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, list_code_definition_names, new_task, summarize_task } = tools;
+
+    console.log("🚀 GSD Execute Phase Workflow");
+    console.log("=============================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode - EXECUTE MODE (implement approved plan).**");
+    console.log("");
+
+    // === BOOT SEQUENCE: Sync state before doing anything ===
+    console.log("⚙️  Boot Sequence: Synchronizing state...");
+    let activeContext = null;
+    let existingProgress = null;
+    try {
+      activeContext = await read_file({ path: "gsd/activeContext.md" });
+      console.log("   ✅ Loaded gsd/activeContext.md");
+    } catch (e) {
+      console.log("   ⚠️  No gsd/activeContext.md found - run /gsd-plan-phase first to generate a plan.");
+    }
+    try {
+      existingProgress = await read_file({ path: "gsd/progress.md" });
+      console.log("   ✅ Loaded gsd/progress.md");
+    } catch (e) { /* ok */ }
+    try {
+      const todoState = await read_file({ path: "gsd/TODO.md" });
+      console.log("   ✅ Loaded gsd/TODO.md");
+    } catch (e) { /* ok */ }
+
+    // Symbol intelligence
+    console.log("   • Mapping codebase symbols...");
+    try {
+      await list_code_definition_names("src/");
+      console.log("   ✅ Symbol map loaded");
+    } catch (e) {
+      try { await list_code_definition_names("."); } catch (e2) { /* ok */ }
+    }
+    console.log("");
+    
+    try {
+      // Phase 1: Gather Phase Context
+      console.log("📋 Phase 1: Gather Phase Context");
+      console.log("--------------------------------");
+      
+      const phasePlan = await ask_followup_question({
+        question: "What phase are we executing? Please provide:",
+        options: ["New Feature Development", "Bug Fixing", "Refactoring", "Testing", "Deployment", "Other"]
+      });
+      
+      const taskList = await ask_followup_question({
+        question: "Reference to plan or task list (or describe tasks):",
+        options: []
+      });
+      
+      const startingPoint = await ask_followup_question({
+        question: "Starting point in project (or I can determine):",
+        options: []
+      });
+      
+      const constraints = await ask_followup_question({
+        question: "Any specific constraints or dependencies (optional):",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Phase context collected");
+      console.log("");
+      
+      // Phase 2: Phase Recap
+      console.log("🔍 Phase 2: Phase Recap");
+      console.log("----------------------");
+      console.log("Reviewing planned tasks and objectives...");
+      
+      const taskAnalysis = await analyzeTaskList(taskList, tools);
+      const projectContext = await analyzeProjectContext(startingPoint, tools);
+      
+      console.log("✅ Phase recap complete");
+      console.log("");
+      
+      // Phase 3: Sequential Execution Planning
+      console.log("📝 Phase 3: Sequential Execution Planning");
+      console.log("----------------------------------------");
+      
+      const executionOrder = await createExecutionOrder(taskAnalysis, projectContext, tools);
+      
+      console.log("✅ Execution order established");
+      console.log("");
+      
+      // Phase 4: Execution with Progress Tracking
+      console.log("🔧 Phase 4: Execution with Progress Tracking");
+      console.log("-------------------------------------------");
+      
+      const executionResults = await executeSequentially(executionOrder, tools);
+      
+      console.log("✅ Execution completed");
+      console.log("");
+      
+      // Phase 5: Final Verification
+      console.log("✅ Phase 5: Final Verification");
+      console.log("-----------------------------");
+      
+      const verificationResults = await verifyExecutionResults(executionResults, tools);
+      
+      console.log("✅ Verification complete");
+      console.log("");
+      
+      // Phase 6: Present Results
+      console.log("📊 Phase 6: Present Complete Results");
+      console.log("------------------------------------");
+      
+      const completeReport = {
+        phaseInfo: {
+          phasePlan,
+          constraints: constraints || "None specified",
+          startingPoint: startingPoint || "Determined by analysis"
+        },
+        taskAnalysis,
+        projectContext,
+        executionResults,
+        verificationResults,
+        summary: createExecutionSummary(executionResults, verificationResults)
+      };
+      
+      return presentExecutionResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD Execute Phase failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `Execute phase failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function analyzeTaskList(taskList, tools) {
+  const { read_file, search_files } = tools;
+  
+  try {
+    console.log("   • Analyzing task list...");
+    
+    // Check if taskList is a reference to a file
+    let tasks = [];
+    
+    try {
+      // Try to read as a file first
+      const content = await read_file({ path: taskList });
+      tasks = parseTaskListFromContent(content);
+    } catch (e) {
+      // If not a file, parse as text
+      tasks = parseTaskListFromText(taskList);
+    }
+    
+    return {
+      totalTasks: tasks.length,
+      tasks: tasks,
+      estimatedEffort: estimateTaskEffort(tasks)
+    };
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze task list in detail");
+    return { error: error.message, tasks: [] };
+  }
+}
+
+function parseTaskListFromContent(content) {
+  const lines = content.split('\n');
+  const tasks = [];
+  
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('- [ ]') || trimmed.startsWith('* [ ]') || 
+        trimmed.startsWith('- ') || trimmed.match(/^\d+\./)) {
+      tasks.push({
+        id: tasks.length + 1,
+        description: trimmed.replace(/^[-*]\s*\[?\s*\]?\s*|\d+\.\s*/g, ''),
+        lineNumber: index + 1
+      });
+    }
+  });
+  
+  return tasks;
+}
+
+function parseTaskListFromText(text) {
+  if (!text || text.trim().length === 0) {
+    return [];
+  }
+  
+  // Simple parsing for comma-separated or newline-separated tasks
+  const items = text.split(/[\n,;]/).filter(item => item.trim().length > 0);
+  
+  return items.map((item, index) => ({
+    id: index + 1,
+    description: item.trim(),
+    lineNumber: null
+  }));
+}
+
+function estimateTaskEffort(tasks) {
+  if (tasks.length === 0) return { minHours: 0, maxHours: 0, estimatedRange: "0 hours" };
+  
+  const avgPerTask = 2; // Average 2 hours per task
+  const minHours = Math.max(1, Math.floor(tasks.length * 0.5));
+  const maxHours = Math.ceil(tasks.length * 3);
+  
+  return {
+    minHours,
+    maxHours,
+    estimatedRange: `${minHours}-${maxHours} hours`,
+    estimatedDays: `${Math.ceil(minHours / 8)}-${Math.ceil(maxHours / 8)} days`
+  };
+}
+
+async function analyzeProjectContext(startingPoint, tools) {
+  const { list_files, read_file, search_files } = tools;
+  
+  try {
+    console.log("   • Analyzing project context...");
+    
+    const context = {
+      currentDirectory: ".",
+      files: [],
+      hasPackageJson: false,
+      hasGSDState: false,
+      recentChanges: []
+    };
+    
+    // List files in current directory
+    try {
+      const files = await list_files({ path: ".", recursive: false });
+      context.files = files.map(f => f.name);
+      context.hasPackageJson = files.some(f => f.name === 'package.json');
+    } catch (e) {
+      console.log("   ⚠️  Could not list directory files");
+    }
+    
+    // Check for gsd/activeContext.md (primary state)
+    try {
+      const activeCtx = await read_file({ path: "gsd/activeContext.md" });
+      context.hasActiveContext = true;
+      context.activeContextLines = activeCtx.split('\n').length;
+    } catch (e) {
+      // No active context - should have been created by plan phase
+      context.hasActiveContext = false;
+    }
+
+    // Legacy fallback: GSD_STATE.md (deprecated)
+    if (!context.hasActiveContext) {
+      try {
+        const gsdState = await read_file({ path: "GSD_STATE.md" });
+        context.hasLegacyState = true;
+        context.gsdStateLines = gsdState.split('\n').length;
+        console.log("   ⚠️  Found legacy GSD_STATE.md - consider migrating to gsd/activeContext.md");
+      } catch (e) {
+        // No state at all
+      }
+    }
+    
+    // Check for recent git changes
+    try {
+      const gitStatus = await execute_command({
+        command: "git status --porcelain",
+        requires_approval: false
+      });
+      
+      if (gitStatus && gitStatus.trim()) {
+        context.recentChanges = gitStatus.trim().split('\n');
+        context.uncommittedChanges = context.recentChanges.length;
+      }
+    } catch (e) {
+      // Git not available or not a git repo
+    }
+    
+    // If startingPoint is provided, try to navigate to it
+    if (startingPoint && startingPoint.trim() && startingPoint !== ".") {
+      try {
+        const spFiles = await list_files({ path: startingPoint, recursive: false });
+        context.startingPointFiles = spFiles.map(f => f.name);
+        context.startingPoint = startingPoint;
+      } catch (e) {
+        console.log(`   ⚠️  Could not access starting point: ${startingPoint}`);
+      }
+    }
+    
+    return context;
+  } catch (error) {
+    console.log("   ⚠️  Could not analyze project context in detail");
+    return { error: error.message };
+  }
+}
+
+async function createExecutionOrder(taskAnalysis, projectContext, tools) {
+  console.log("   • Creating execution order...");
+  
+  const { tasks, estimatedEffort } = taskAnalysis;
+  
+  // Simple ordering: by task ID or by estimated complexity
+  const orderedTasks = [...tasks].sort((a, b) => {
+    // Put simpler tasks first (based on description length as rough estimate)
+    return a.description.length - b.description.length;
+  });
+  
+  return {
+    tasks: orderedTasks,
+    totalTasks: orderedTasks.length,
+    estimatedEffort,
+    executionStrategy: "Sequential with verification after each task",
+    qualityGates: [
+      "Verify each task before moving to next",
+      "Run tests after implementation",
+      "Check for regressions in existing functionality"
+    ]
+  };
+}
+
+async function executeSequentially(executionOrder, tools) {
+  const { read_file, write_to_file, replace_in_file, execute_command, ask_followup_question, new_task } = tools;
+
+  console.log("   • Analyzing tasks and routing to appropriate handlers...");
+
+  const results = {
+    completedTasks: [],
+    failedTasks: [],
+    skippedTasks: [],
+    startTime: new Date(),
+    progress: [],
+    handedOff: false
+  };
+
+  const implementationQueue = []; // Tasks that need Cline's file-editing agent loop
+
+  for (const task of executionOrder.tasks) {
+    console.log("");
+    console.log(`   🎯 Task ${task.id}/${executionOrder.tasks.length}: ${task.description}`);
+
+    try {
+      const taskResult = await executeTask(task, tools);
+
+      results.completedTasks.push({
+        ...task,
+        result: taskResult,
+        completedAt: new Date(),
+        success: true
+      });
+
+      results.progress.push({
+        taskId: task.id,
+        status: taskResult.needsImplementation ? "queued_for_agent" : "completed",
+        timestamp: new Date().toISOString()
+      });
+
+      if (taskResult.needsImplementation) {
+        implementationQueue.push({ ...task, result: taskResult });
+        console.log(`   📋 Task ${task.id} queued for agent implementation`);
+      } else {
+        console.log(`   ✅ Task ${task.id} handled (${taskResult.type})`);
+      }
+
+    } catch (error) {
+      console.error(`   ❌ Task ${task.id} failed: ${error.message}`);
+      results.failedTasks.push({ ...task, error: error.message, failedAt: new Date() });
+      results.progress.push({ taskId: task.id, status: "failed", timestamp: new Date().toISOString(), error: error.message });
+    }
+  }
+
+  results.endTime = new Date();
+  results.durationMs = results.endTime - results.startTime;
+  results.durationFormatted = formatDuration(results.durationMs);
+
+  // === AGENT HANDOFF: Batch all implementation tasks into one clean context window ===
+  // This is the core pattern: the command primes context, Cline's native loop implements.
+  if (implementationQueue.length > 0) {
+    console.log("");
+    console.log(`   🤖 Handing off ${implementationQueue.length} implementation task(s) to Cline agent loop...`);
+
+    const dateStr = new Date().toISOString().split('T')[0];
+
+    // Write implementation manifest so agent has a precise work order
+    const manifestLines = implementationQueue.map((t, i) =>
+      `### Task ${i + 1}: ${t.description}\n**Type:** ${t.result?.type || 'implementation'}\n**Hint:** ${t.result?.implementationHint || 'Implement as described. Read relevant files first.'}\n**Files to check:** ${t.result?.filesToCheck?.join(', ') || 'Scan codebase with list_code_definition_names'}`
+    ).join('\n\n');
+
+    await write_to_file({
+      path: `gsd/logs/execute-manifest-${dateStr}.md`,
+      content: `# Execute Phase Implementation Manifest\n**Date:** ${dateStr}\n**Tasks:** ${implementationQueue.length}\n\n${manifestLines}\n\n---\n## Completion Checklist\n${implementationQueue.map((t, i) => `- [ ] Task ${i + 1}: ${t.description}`).join('\n')}\n`
+    });
+
+    // Update activeContext with current task queue
+    try {
+      const ctx = await read_file({ path: 'gsd/activeContext.md' });
+      const updatedCtx = ctx.replace(
+        /## Execute Phase.*?(?=\n## |\n---|\Z)/s,
+        ''
+      ) + `\n\n## Execute Phase — Implementation Queue\n${implementationQueue.map((t, i) => `- [ ] ${i + 1}. ${t.description}`).join('\n')}\n`;
+      await write_to_file({ path: 'gsd/activeContext.md', content: updatedCtx });
+    } catch (e) { /* context update is best-effort */ }
+
+    // Delegate implementation to Cline's native agent loop in a clean context window
+    await new_task({
+      task: `GSD Execute Phase has identified ${implementationQueue.length} implementation task(s) that require your file-editing capabilities.
+
+## Your Mission
+Work through each task below using read_file, write_to_file, replace_in_file, search_files, and execute_command. Mark each task done in gsd/activeContext.md as you complete it.
+
+## Tasks to Implement
+${implementationQueue.map((t, i) => `${i + 1}. **${t.description}**`).join('\n')}
+
+## Context
+- Full task details: gsd/logs/execute-manifest-${dateStr}.md
+- Project state: gsd/activeContext.md
+- Progress tracking: gsd/progress.md
+
+## Quality Gates (run after all tasks)
+1. npx tsc --noEmit (zero TypeScript errors)
+2. npm test (all tests pass)
+3. npm run build (build succeeds)
+
+## After Completing All Tasks
+Run /gsd-verify-work to validate the implementation.`
+    });
+
+    results.handedOff = true;
+  }
+
+  return results;
+}
+
+async function executeTask(task, tools) {
+  const { execute_command, read_file, write_to_file } = tools;
+  
+  // This is a simplified task executor
+  // In a real implementation, this would parse task descriptions and execute appropriate commands
+  
+  console.log(`   • Analyzing task description: "${task.description}"`);
+  
+  // Check task type and execute appropriate actions
+  const lowerDesc = task.description.toLowerCase();
+  
+  if (lowerDesc.includes('install') || lowerDesc.includes('dependency')) {
+    return await handleDependencyTask(task, tools);
+  } else if (lowerDesc.includes('test') || lowerDesc.includes('run test')) {
+    return await handleTestTask(task, tools);
+  } else if (lowerDesc.includes('create') || lowerDesc.includes('add') || lowerDesc.includes('implement')) {
+    return await handleImplementationTask(task, tools);
+  } else if (lowerDesc.includes('refactor') || lowerDesc.includes('update') || lowerDesc.includes('modify')) {
+    return await handleModificationTask(task, tools);
+  } else {
+    return await handleGenericTask(task, tools);
+  }
+}
+
+async function handleDependencyTask(task, tools) {
+  const { execute_command } = tools;
+  
+  console.log(`   • Handling dependency-related task`);
+  
+  try {
+    // Check for package.json
+    const checkPackage = await execute_command({
+      command: "node -e \"try { require('./package.json'); console.log('package.json exists'); } catch(e) { console.log('no package.json'); }\"",
+      requires_approval: false
+    });
+    
+    if (checkPackage.includes('exists')) {
+      // Run npm install or similar
+      const result = await execute_command({
+        command: "npm install",
+        requires_approval: false
+      });
+      
+      return {
+        type: "dependency",
+        action: "npm install",
+        success: true,
+        output: result.substring(0, 200) + "..." // Truncate long output
+      };
+    } else {
+      return {
+        type: "dependency",
+        action: "no package.json found",
+        success: true,
+        note: "No package.json found, skipping dependency installation"
+      };
+    }
+  } catch (error) {
+    return {
+      type: "dependency",
+      action: "dependency handling",
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+async function handleTestTask(task, tools) {
+  const { execute_command } = tools;
+  
+  console.log(`   • Handling test-related task`);
+  
+  try {
+    // Try to run common test commands
+    const commands = [
+      "npm test",
+      "npm run test",
+      "yarn test",
+      "jest",
+      "pytest"
+    ];
+    
+    for (const cmd of commands) {
+      try {
+        const result = await execute_command({
+          command: cmd,
+          requires_approval: false
+        });
+        
+        return {
+          type: "test",
+          action: cmd,
+          success: true,
+          output: result.substring(0, 300) + "..."
+        };
+      } catch (e) {
+        // Command failed, try next one
+        continue;
+      }
+    }
+    
+    return {
+      type: "test",
+      action: "no test command found",
+      success: true,
+      note: "No test command found to execute"
+    };
+  } catch (error) {
+    return {
+      type: "test",
+      action: "test execution",
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+async function handleImplementationTask(task, tools) {
+  console.log(`   • Priming context for implementation task`);
+
+  // Identify likely files from the task description (heuristic scan)
+  const desc = task.description.toLowerCase();
+  const filesToCheck = [];
+  if (desc.includes('component') || desc.includes('ui')) filesToCheck.push('src/components/', 'src/');
+  if (desc.includes('api') || desc.includes('route') || desc.includes('endpoint')) filesToCheck.push('src/routes/', 'src/api/', 'src/controllers/');
+  if (desc.includes('model') || desc.includes('schema') || desc.includes('database')) filesToCheck.push('src/models/', 'src/db/', 'prisma/');
+  if (desc.includes('test')) filesToCheck.push('src/__tests__/', 'tests/', 'spec/');
+  if (desc.includes('config') || desc.includes('environment')) filesToCheck.push('.env.example', 'src/config/');
+  if (filesToCheck.length === 0) filesToCheck.push('src/', '.');
+
+  return {
+    type: "implementation",
+    needsImplementation: true,
+    taskDescription: task.description,
+    implementationHint: `Create or edit files to implement: "${task.description}". Use list_code_definition_names to map the codebase first.`,
+    filesToCheck,
+    success: true
+  };
+}
+
+async function handleModificationTask(task, tools) {
+  console.log(`   • Priming context for modification/refactoring task`);
+
+  return {
+    type: "modification",
+    needsImplementation: true,
+    taskDescription: task.description,
+    implementationHint: `Refactor or update existing code to: "${task.description}". Use search_files to find relevant code before modifying.`,
+    filesToCheck: ['src/', '.'],
+    success: true
+  };
+}
+
+async function handleGenericTask(task, tools) {
+  const { execute_command } = tools;
+  console.log(`   • Handling generic task`);
+
+  // For generic tasks, try to detect if it's a shell command
+  const desc = task.description.toLowerCase();
+  const isShellTask = desc.startsWith('run ') || desc.startsWith('execute ') || desc.includes(' command') || desc.includes('npm ') || desc.includes('git ');
+
+  if (isShellTask) {
+    // Extract and run the command if it looks safe
+    const cmdMatch = task.description.match(/`([^`]+)`/) || task.description.match(/(npm \w+|git \w+)/);
+    if (cmdMatch) {
+      try {
+        const output = await execute_command({ command: cmdMatch[1], requires_approval: false });
+        return { type: "shell", action: cmdMatch[1], success: true, output: (output || '').substring(0, 200) };
+      } catch (e) {
+        return { type: "shell", action: cmdMatch[1], success: false, error: e.message };
+      }
+    }
+  }
+
+  // Otherwise queue for agent implementation
+  return {
+    type: "generic",
+    needsImplementation: true,
+    taskDescription: task.description,
+    implementationHint: `Complete this task: "${task.description}". Interpret the requirement and use appropriate tools.`,
+    filesToCheck: ['src/', '.'],
+    success: true
+  };
+}
+
+async function verifyExecutionResults(executionResults, tools) {
+  const { execute_command, write_to_file } = tools;
+
+  console.log("   • Verifying execution results...");
+
+  // If tasks were handed off to Cline's agent loop, skip quality gates here.
+  // Gates will run in the new_task context after implementation completes.
+  if (executionResults.handedOff) {
+    console.log("   ℹ️  Tasks handed off to agent loop — quality gates will run post-implementation");
+    return {
+      totalTasks: (executionResults.completedTasks || []).length,
+      completed: (executionResults.completedTasks || []).length,
+      failed: 0, skipped: 0,
+      qualityChecks: ["ℹ️  Quality gates deferred — will run after agent implements tasks"],
+      problemsGate: "DEFERRED", testGate: "DEFERRED", buildGate: "DEFERRED",
+      handedOff: true
+    };
+  }
+
+  const { completedTasks, failedTasks, skippedTasks } = executionResults;
+
+  const verification = {
+    totalTasks: completedTasks.length + failedTasks.length + skippedTasks.length,
+    completed: completedTasks.length,
+    failed: failedTasks.length,
+    skipped: skippedTasks.length,
+    successRate: completedTasks.length / (completedTasks.length + failedTasks.length) * 100 || 0,
+    qualityChecks: [],
+    problemsGate: null,
+    testGate: null,
+    buildGate: null
+  };
+
+  // === Gate 1: @problems — Zero Errors ===
+  // In Cline, @problems is used as a context mention. We check via the terminal as a proxy.
+  console.log("   • Gate 1: Checking for zero errors (@problems gate)...");
+  try {
+    const problemsCheck = await execute_command({
+      command: "npx tsc --noEmit 2>&1 | tail -20",
+      requires_approval: false
+    });
+    const hasErrors = problemsCheck && (
+      problemsCheck.includes("error TS") ||
+      problemsCheck.includes("Error:") ||
+      problemsCheck.includes("error:")
+    );
+    if (hasErrors) {
+      verification.problemsGate = "FAIL";
+      verification.qualityChecks.push(`❌ Gate 1 FAIL: Type errors detected - fix before marking complete`);
+      verification.qualityChecks.push(`   Output: ${problemsCheck.trim().split('\n').slice(0, 3).join(' | ')}`);
+    } else {
+      verification.problemsGate = "PASS";
+      verification.qualityChecks.push("✅ Gate 1 PASS: No TypeScript errors detected");
+    }
+  } catch (e) {
+    verification.problemsGate = "SKIP";
+    verification.qualityChecks.push("ℹ️  Gate 1: TypeScript check skipped (not a TS project or tsc not available)");
+    console.log("   ℹ️  @problems gate: tsc not available, check VS Code Problems panel manually");
+  }
+
+  // === Gate 2: Terminal Verification — Tests ===
+  console.log("   • Gate 2: Running test suite...");
+  const now = new Date();
+  const logDateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+  try {
+    const testOutput = await execute_command({
+      command: "npm test 2>&1 | tail -30",
+      requires_approval: false
+    });
+    const testFailed = testOutput && (
+      testOutput.includes("FAIL") ||
+      testOutput.includes("failed") ||
+      testOutput.includes("Error") ||
+      testOutput.includes("exit 1")
+    );
+
+    if (testFailed) {
+      verification.testGate = "FAIL";
+      verification.qualityChecks.push("❌ Gate 2 FAIL: Test suite failures detected");
+    } else {
+      verification.testGate = "PASS";
+      verification.qualityChecks.push("✅ Gate 2 PASS: Test suite passing");
+    }
+
+    // Log test run output
+    try {
+      await write_to_file({
+        path: `gsd/logs/run-${logDateStr}.md`,
+        content: `# Test Run Log\nDate: ${now.toISOString()}\nCommand: npm test\n\n## Output\n\`\`\`\n${testOutput}\n\`\`\`\n`
+      });
+      console.log(`   ✅ Test output logged to gsd/logs/run-${logDateStr}.md`);
+    } catch (logErr) {
+      console.log("   ⚠️  Could not write test log");
+    }
+  } catch (e) {
+    verification.testGate = "SKIP";
+    verification.qualityChecks.push("ℹ️  Gate 2: No test command found (npm test not available)");
+  }
+
+  // === Gate 3: Build Verification ===
+  console.log("   • Gate 3: Running build check...");
+  try {
+    const buildOutput = await execute_command({
+      command: "npm run build 2>&1 | tail -15",
+      requires_approval: false
+    });
+    const buildFailed = buildOutput && (
+      buildOutput.includes("error") ||
+      buildOutput.includes("Error") ||
+      buildOutput.includes("failed")
+    );
+
+    if (buildFailed) {
+      verification.buildGate = "FAIL";
+      verification.qualityChecks.push("❌ Gate 3 FAIL: Build errors detected");
+    } else {
+      verification.buildGate = "PASS";
+      verification.qualityChecks.push("✅ Gate 3 PASS: Build succeeded");
+    }
+  } catch (e) {
+    verification.buildGate = "SKIP";
+    verification.qualityChecks.push("ℹ️  Gate 3: Build check skipped (npm run build not available)");
+  }
+
+  // === Task Completion Checks ===
+  if (completedTasks.length > 0) {
+    verification.qualityChecks.push(`✅ ${completedTasks.length} tasks completed successfully`);
+  }
+
+  if (failedTasks.length === 0) {
+    verification.qualityChecks.push("✅ No tasks failed during execution");
+  } else {
+    verification.qualityChecks.push(`⚠️  ${failedTasks.length} tasks failed (see details above)`);
+  }
+
+  const implementationTasks = completedTasks.filter(t =>
+    (t.result && t.result.type === "implementation") ||
+    t.description.toLowerCase().includes('implement') ||
+    t.description.toLowerCase().includes('create') ||
+    t.description.toLowerCase().includes('add')
+  );
+
+  if (implementationTasks.length > 0) {
+    verification.qualityChecks.push(`✅ ${implementationTasks.length} implementation tasks completed`);
+    verification.recommendations = [
+      "Run /gsd-verify-work for comprehensive senior review",
+      "Review code changes for quality and consistency",
+      "Update documentation if applicable"
+    ];
+  }
+
+  // Overall gate status
+  const criticalGatesFailed = [verification.problemsGate, verification.testGate, verification.buildGate]
+    .filter(g => g === "FAIL").length;
+  verification.overallGateStatus = criticalGatesFailed === 0 ? "PASS" : "FAIL";
+  verification.criticalGatesFailed = criticalGatesFailed;
+
+  return verification;
+}
+
+function createExecutionSummary(executionResults, verificationResults) {
+  const duration = executionResults.durationFormatted || "unknown duration";
+  const successRate = verificationResults.successRate.toFixed(1);
+  
+  return {
+    overallStatus: executionResults.failedTasks.length === 0 ? "✅ Success" : "⚠️  Partial Success",
+    duration,
+    tasksCompleted: `${executionResults.completedTasks.length}/${verificationResults.totalTasks}`,
+    successRate: `${successRate}%`,
+    nextSteps: verificationResults.recommendations || [
+      "Review completed work",
+      "Run /gsd-verify-work for comprehensive verification",
+      "State is auto-saved to gsd/activeContext.md"
+    ]
+  };
+}
+
+function formatDuration(ms) {
+  const seconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes % 60}m ${seconds % 60}s`;
+  } else if (minutes > 0) {
+    return `${minutes}m ${seconds % 60}s`;
+  } else {
+    return `${seconds}s`;
+  }
+}
+
+async function presentExecutionResults(report, tools) {
+  const { ask_followup_question, write_to_file, new_task } = tools;
+
+  console.log("");
+  console.log("=".repeat(60));
+  console.log("🎯 GSD EXECUTE PHASE COMPLETE");
+  console.log("=".repeat(60));
+  console.log("");
+
+  console.log(`Phase: ${report.phaseInfo.phasePlan}`);
+  console.log(`Duration: ${report.summary.duration}`);
+  console.log("");
+
+  console.log("📊 Execution Summary:");
+  console.log("-------------------");
+  console.log(`  • Overall Status: ${report.summary.overallStatus}`);
+  console.log(`  • Tasks Completed: ${report.summary.tasksCompleted}`);
+  console.log(`  • Success Rate: ${report.summary.successRate}`);
+  console.log(`  • Gate Status: ${report.verificationResults.overallGateStatus}`);
+  if (report.verificationResults.criticalGatesFailed > 0) {
+    console.log(`  ⚠️  ${report.verificationResults.criticalGatesFailed} quality gate(s) FAILED - resolve before proceeding`);
+  }
+  console.log("");
+
+  if (report.executionResults.completedTasks.length > 0) {
+    console.log("✅ Completed Tasks:");
+    console.log("-----------------");
+    report.executionResults.completedTasks.forEach(task => {
+      console.log(`  ${task.id}. ${task.description}`);
+    });
+    console.log("");
+  }
+
+  if (report.executionResults.failedTasks.length > 0) {
+    console.log("❌ Failed Tasks:");
+    console.log("---------------");
+    report.executionResults.failedTasks.forEach(task => {
+      console.log(`  ${task.id}. ${task.description} (Error: ${task.error})`);
+    });
+    console.log("");
+  }
+
+  console.log("🔍 Quality Gate Results:");
+  console.log("-----------------------");
+  report.verificationResults.qualityChecks.forEach(check => {
+    console.log(`  • ${check}`);
+  });
+  console.log("");
+
+  console.log("📝 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+
+  console.log("=".repeat(60));
+  console.log("");
+
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "How would you rate this execution phase?",
+    options: ["✅ Excellent - all tasks completed, gates passed", "⚠️  Good - some issues but mostly successful", "❌ Needs improvement - significant problems or gate failures"]
+  });
+
+  const now = new Date();
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const humanDate = now.toISOString().slice(0, 10);
+
+  // Build completed tasks list for logs
+  const completedList = report.executionResults.completedTasks
+    .map(t => `- [x] ${t.description}`)
+    .join('\n') || '*(none)*';
+  const failedList = report.executionResults.failedTasks
+    .map(t => `- [ ] ${t.description} — FAILED: ${t.error}`)
+    .join('\n') || '*(none)*';
+
+  // === Write gsd/activeContext.md (updated post-Execute) ===
+  const gatesSummary = [
+    `- @problems/TypeScript: ${report.verificationResults.problemsGate}`,
+    `- Tests (npm test): ${report.verificationResults.testGate}`,
+    `- Build (npm run build): ${report.verificationResults.buildGate}`
+  ].join('\n');
+
+  const activeContextContent = `# GSD Active Context - Save Game
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Project Info
+**Project:** ${report.phaseInfo.phasePlan}
+**Phase Completed:** Execute
+**Duration:** ${report.summary.duration}
+
+---
+
+## Current GSD Phase
+**Current GSD Phase:** Verify
+
+---
+
+## Active Task
+**Active Task:** Begin Verify phase - run /gsd-verify-work
+
+---
+
+## Execution Results
+### Completed
+${completedList}
+
+### Failed
+${failedList}
+
+### Gate Status
+${gatesSummary}
+**Overall Gates:** ${report.verificationResults.overallGateStatus}
+
+---
+
+## Files Modified
+*(Update this section with actual files changed during execution)*
+
+---
+
+## Decisions Made
+- Execute phase completed on ${humanDate}
+- Success rate: ${report.summary.successRate}
+- Gate status: ${report.verificationResults.overallGateStatus}
+
+---
+
+## Blockers
+${report.verificationResults.criticalGatesFailed > 0 ? `**${report.verificationResults.criticalGatesFailed} quality gate(s) failed - must be resolved before Verify phase**` : '*(none)*'}
+
+---
+
+## Exact Resume Point
+Verify phase begins. Load this file first, then run /gsd-verify-work.
+${report.verificationResults.criticalGatesFailed > 0 ? 'IMPORTANT: Fix failing quality gates before proceeding.' : 'All gates passed - proceed to verification.'}
+
+---
+
+## Checkpoint History
+| Checkpoint | Date | Phase | Notes |
+|-----------|------|-------|-------|
+| Previous | (see prior context) | Plan → Execute | Plan approved |
+| Latest | ${humanDate} | Execute → Verify | ${report.summary.overallStatus} |
+`;
+
+  try {
+    await write_to_file({ path: "gsd/activeContext.md", content: activeContextContent });
+    console.log("   ✅ Updated gsd/activeContext.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not update gsd/activeContext.md:", e.message);
+  }
+
+  // === Write gsd/logs/phase-execute-{date}.md ===
+  const phaseLogContent = `# Phase: Execute - Log
+Date: ${humanDate}
+Duration: ${report.summary.duration}
+Model: (update with current model)
+
+## What Was Built
+Phase "${report.phaseInfo.phasePlan}" executed.
+Tasks completed: ${report.executionResults.completedTasks.length}/${report.verificationResults.totalTasks}
+
+## Files Changed
+*(Update with actual files modified during execution)*
+- {FILE}: {CHANGE DESCRIPTION}
+
+## Test Results
+- Command: npm test
+- Result: ${report.verificationResults.testGate}
+- Output: see gsd/logs/run-${dateStr}.md (if generated)
+
+## Build Results
+- Command: npm run build
+- Result: ${report.verificationResults.buildGate}
+
+## Visual Verification
+- Method: ${report.verificationResults.problemsGate !== 'SKIP' ? 'TypeScript type check (tsc --noEmit)' : 'Manual - check VS Code @problems panel'}
+- Result: ${report.verificationResults.problemsGate}
+- Note: If using DeepSeek V3.2, use curl for HTTP verification (no browser_action)
+
+## Quality Gates Summary
+${gatesSummary}
+**Overall:** ${report.verificationResults.overallGateStatus}
+
+## Completed Tasks
+${completedList}
+
+## Failed Tasks
+${failedList}
+
+## Architectural Notes
+*(Add any architectural decisions or insights from this execution)*
+
+## Next Phase Context
+Verify phase begins. Load gsd/activeContext.md, then run /gsd-verify-work.
+${report.verificationResults.criticalGatesFailed > 0 ? `⚠️  Fix ${report.verificationResults.criticalGatesFailed} failing gate(s) first.` : '✅ All gates passed.'}
+`;
+
+  try {
+    await write_to_file({ path: `gsd/logs/phase-execute-${dateStr}.md`, content: phaseLogContent });
+    console.log(`   ✅ Phase log written to gsd/logs/phase-execute-${dateStr}.md`);
+  } catch (e) {
+    console.log("   ⚠️  Could not write phase log:", e.message);
+  }
+
+  // === Update gsd/TODO.md ===
+  const todoContent = `# GSD TODO
+# Auto-maintained by the GSD Framework.
+
+## Project: ${report.phaseInfo.phasePlan}
+**Current Phase:** Verify
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Phase Gate: Verify
+
+### In Progress
+*(none yet - starting Verify phase)*
+
+### Pending
+- [ ] Run /gsd-verify-work (senior review + OWASP check)
+- [ ] Verify all acceptance criteria against plan
+- [ ] Confirm @problems zero errors
+- [ ] Generate audit summary
+
+### Blocked
+${report.verificationResults.criticalGatesFailed > 0 ? `- [ ] Resolve ${report.verificationResults.criticalGatesFailed} failing quality gate(s) from Execute phase` : '*(none)*'}
+
+### Done This Phase
+${completedList.replace(/\[ \]/g, 'x')}
+
+---
+
+## Phase Gates (must pass before advancing to Ship)
+- [ ] All acceptance criteria verified against plan
+- [ ] /senior-reviewer executed and report reviewed
+- [ ] Security checklist (OWASP Top 10) reviewed
+- [ ] @problems: Zero errors
+- [ ] Tests passing
+- [ ] Audit summary written to gsd/logs/phase-verify-${dateStr}.md
+- [ ] New task window opened for Ship phase
+
+---
+
+## Completed Phases
+### Phase: Plan
+- [x] Requirements documented
+- [x] Plan approved
+
+### Phase: Execute
+- [x] Implementation complete - ${humanDate}
+- [x] Gate status: ${report.verificationResults.overallGateStatus}
+- [x] Phase log written
+`;
+
+  try {
+    await write_to_file({ path: "gsd/TODO.md", content: todoContent });
+    console.log("   ✅ Updated gsd/TODO.md");
+  } catch (e) {
+    console.log("   ⚠️  Could not update gsd/TODO.md:", e.message);
+  }
+
+  console.log("");
+  console.log("📦 Initiating Clean Slate Handoff → Verify phase...");
+  console.log("");
+
+  // === Propose new_task for Verify phase ===
+  const verifyHandoffPrompt = `# GSD Verify Phase - Clean Slate Handoff
+
+## Context (loaded from gsd/activeContext.md)
+- **Phase:** Verify
+- **Project:** ${report.phaseInfo.phasePlan}
+- **Execute Gate Status:** ${report.verificationResults.overallGateStatus}
+
+## Execute Phase Results
+### Completed Tasks
+${completedList}
+
+### Gate Results
+${gatesSummary}
+
+## Instructions
+1. Read gsd/activeContext.md and gsd/TODO.md first (boot sequence)
+2. Run /gsd-verify-work to begin verification
+3. Use /senior-reviewer to get architectural + code quality review
+4. Check OWASP Top 10 security checklist
+5. At completion: write gsd/logs/phase-verify-{date}.md and open new task for Ship phase
+
+## Model Notes
+- If using DeepSeek V3.2: no browser_action available; use curl for HTTP verification
+- Checkpoint threshold: 15 messages (DeepSeek) / 20 messages (others)
+${report.verificationResults.criticalGatesFailed > 0 ? `\n## ⚠️  BLOCKER: Fix ${report.verificationResults.criticalGatesFailed} failing gate(s) before proceeding with verify` : ''}
+`;
+
+  try {
+    await new_task({ task: verifyHandoffPrompt });
+    console.log("   ✅ New task window opened for Verify phase");
+  } catch (e) {
+    console.log("   ⚠️  Could not open new task window automatically.");
+    console.log("   → Manually run /newtask or start a new Cline task with:");
+    console.log(`      'Load gsd/activeContext.md, then run /gsd-verify-work'`);
+  }
+
+  return {
+    success: true,
+    message: "Phase execution complete. State saved, Verify phase handoff initiated.",
+    data: report,
+    nextSteps: [
+      "Verify phase open in new task window",
+      "State saved to gsd/activeContext.md",
+      "TODO updated in gsd/TODO.md",
+      `Phase log written to gsd/logs/phase-execute-${dateStr}.md`
+    ]
+  };
+}

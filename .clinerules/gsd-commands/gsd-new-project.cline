@@ -1,0 +1,995 @@
+module.exports = {
+  name: "gsd-new-project",
+  description: "Initiates a new project using the clean GSD methodology with GSD configuration preferences applied on top. This integrates the style-agnostic GSD methodology with configurable coding style.",
+  category: "core-workflows",
+  tags: ["project","initialization","execution"],
+  version: "1.0.0",
+  
+  execute: async (context, tools) => {
+    const { read_file, write_to_file, replace_in_file, search_files, list_files, execute_command, ask_followup_question, new_task, summarize_task } = tools;
+    
+    console.log("🚀 GSD New Project Workflow");
+    console.log("===========================");
+    console.log("");
+    console.log("**You are operating in GSD (Get Shit Done) mode with GSD style preferences applied.**");
+    console.log("");
+    
+    try {
+      // Phase 1: Project Requirements Gathering
+      console.log("📋 Phase 1: Project Requirements Gathering");
+      console.log("------------------------------------------");
+      
+      const projectName = await ask_followup_question({
+        question: "What is the project name?",
+        options: []
+      });
+      
+      const projectDescription = await ask_followup_question({
+        question: "Brief project description:",
+        options: []
+      });
+      
+      const targetPlatform = await ask_followup_question({
+        question: "Target platform:",
+        options: ["Web Application", "Mobile App", "CLI Tool", "API Service", "Library/Package", "Desktop Application", "Other"]
+      });
+      
+      const primaryTechStack = await ask_followup_question({
+        question: "Primary technology stack (or I can recommend):",
+        options: []
+      });
+      
+      const additionalRequirements = await ask_followup_question({
+        question: "Any additional requirements or constraints (optional):",
+        options: []
+      });
+      
+      console.log("");
+      console.log("✅ Project requirements collected");
+      console.log("");
+      
+      // Phase 2: GSD Configuration Application
+      console.log("🔧 Phase 2: GSD Configuration Application");
+      console.log("-----------------------------------------");
+      console.log("Applying GSD configuration preferences and methodology...");
+      
+      const gsdConfig = await loadGSDConfiguration(tools);
+      const projectStructure = await designProjectStructure(projectName, targetPlatform, primaryTechStack, gsdConfig, tools);
+      
+      console.log("✅ GSD configuration applied");
+      console.log("");
+      
+      // Phase 3: Project Initialization
+      console.log("📁 Phase 3: Project Initialization");
+      console.log("----------------------------------");
+      
+      const initializationResults = await initializeProject(projectStructure, tools);
+      const codingStyleApplied = await applyCodingStyle(gsdConfig, initializationResults, tools);
+      
+      console.log("✅ Project initialization complete");
+      console.log("");
+      
+      // Phase 4: Documentation & Setup
+      console.log("📝 Phase 4: Documentation & Setup");
+      console.log("--------------------------------");
+      
+      const documentationCreated = await createProjectDocumentation(projectStructure, initializationResults, tools);
+      const developmentSetup = await setupDevelopmentEnvironment(projectStructure, tools);
+      
+      console.log("✅ Documentation and setup complete");
+      console.log("");
+      
+      // Phase 5: Present Results
+      console.log("🎯 Phase 5: Present New Project Results");
+      console.log("---------------------------------------");
+      
+      const completeReport = {
+        projectInfo: {
+          name: projectName,
+          description: projectDescription,
+          platform: targetPlatform,
+          techStack: primaryTechStack || "To be determined based on platform",
+          additionalRequirements: additionalRequirements || "None specified"
+        },
+        gsdConfig: gsdConfig.status,
+        projectStructure,
+        initializationResults,
+        codingStyleApplied,
+        documentationCreated,
+        developmentSetup,
+        summary: createProjectSummary(projectStructure, initializationResults)
+      };
+      
+      return presentNewProjectResults(completeReport, tools);
+      
+    } catch (error) {
+      console.error("❌ GSD New Project failed:");
+      console.error(`   Error: ${error.message}`);
+      console.error("");
+      console.error("Please check the error details and try again.");
+      
+      return {
+        success: false,
+        message: `New project creation failed: ${error.message}`,
+        error: error
+      };
+    }
+  }
+};
+
+// Helper Functions
+async function loadGSDConfiguration(tools) {
+  const { read_file } = tools;
+  
+  try {
+    console.log("   • Loading GSD configuration...");
+    
+    // Try to load GSD config from various locations
+    const config = {
+      loaded: false,
+      sources: [],
+      preferences: {},
+      styleRules: {}
+    };
+    
+    // Check for .gsd/config.json
+    try {
+      const gsdConfig = await read_file({ path: ".gsd/config.json" });
+      config.sources.push(".gsd/config.json");
+      config.preferences = JSON.parse(gsdConfig);
+      config.loaded = true;
+    } catch (e) {
+      // No project-specific config
+    }
+    
+    // Check for user customizations
+    try {
+      const userConfig = await read_file({ path: "~/.cline/gsd-customizations/config.json" });
+      config.sources.push("user customizations");
+      config.preferences = { ...config.preferences, ...JSON.parse(userConfig) };
+      config.loaded = true;
+    } catch (e) {
+      // No user customizations
+    }
+    
+    // Apply GSD core methodology defaults
+    config.preferences.behavioralStyle = "Get Shit Done with Minimal Yapping";
+    config.preferences.codingPatterns = "GSD configuration patterns";
+    config.preferences.projectInitialization = "Structured GSD methodology";
+    
+    config.styleRules = {
+      indentation: "2 spaces",
+      lineLength: 100,
+      namingConvention: "camelCase",
+      quoteStyle: "single",
+      semicolons: true
+    };
+    
+    return {
+      status: config.loaded ? "✅ Custom configuration loaded" : "✅ Default GSD configuration applied",
+      sources: config.sources.length > 0 ? config.sources : ["Default GSD methodology"],
+      preferences: config.preferences,
+      styleRules: config.styleRules
+    };
+  } catch (error) {
+    console.log("   ⚠️  Using default GSD configuration");
+    return {
+      status: "⚠️  Default configuration (custom config not found)",
+      sources: ["Default GSD methodology"],
+      preferences: {
+        behavioralStyle: "Get Shit Done with Minimal Yapping",
+        codingPatterns: "GSD configuration patterns",
+        projectInitialization: "Structured GSD methodology"
+      },
+      styleRules: {
+        indentation: "2 spaces",
+        lineLength: 100,
+        namingConvention: "camelCase",
+        quoteStyle: "single",
+        semicolons: true
+      }
+    };
+  }
+}
+
+async function designProjectStructure(projectName, targetPlatform, techStack, gsdConfig, tools) {
+  console.log("   • Designing project structure...");
+  
+  const structure = {
+    projectName,
+    targetPlatform,
+    techStack: techStack || determineDefaultTechStack(targetPlatform),
+    directoryStructure: [],
+    configurationFiles: [],
+    entryPoints: [],
+    qualityAssurance: []
+  };
+  
+  // Define directory structure based on platform
+  switch (targetPlatform) {
+    case "Web Application":
+      structure.directoryStructure = [
+        "src/",
+        "src/components/",
+        "src/pages/",
+        "src/styles/",
+        "src/utils/",
+        "public/",
+        "tests/",
+        "docs/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore",
+        ".eslintrc.js",
+        ".prettierrc",
+        "webpack.config.js",
+        "tsconfig.json"
+      ];
+      structure.entryPoints = ["src/index.js", "src/App.js"];
+      break;
+      
+    case "CLI Tool":
+      structure.directoryStructure = [
+        "src/",
+        "src/commands/",
+        "src/utils/",
+        "bin/",
+        "tests/",
+        "docs/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore",
+        ".eslintrc.js",
+        ".prettierrc"
+      ];
+      structure.entryPoints = ["bin/cli.js", "src/index.js"];
+      break;
+      
+    case "API Service":
+      structure.directoryStructure = [
+        "src/",
+        "src/controllers/",
+        "src/models/",
+        "src/routes/",
+        "src/middleware/",
+        "src/config/",
+        "tests/",
+        "docs/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore",
+        ".eslintrc.js",
+        ".prettierrc",
+        "docker-compose.yml",
+        "Dockerfile"
+      ];
+      structure.entryPoints = ["src/server.js", "src/app.js"];
+      break;
+      
+    default:
+      structure.directoryStructure = [
+        "src/",
+        "tests/",
+        "docs/"
+      ];
+      structure.configurationFiles = [
+        "package.json",
+        "README.md",
+        ".gitignore"
+      ];
+      structure.entryPoints = ["src/index.js"];
+  }
+  
+  // Add quality assurance based on GSD config
+  structure.qualityAssurance = [
+    "Unit testing with Jest/Mocha",
+    "Code linting with ESLint",
+    "Code formatting with Prettier",
+    "Git hooks with Husky"
+  ];
+  
+  // Apply GSD style rules
+  structure.styleRules = gsdConfig.styleRules;
+  
+  return structure;
+}
+
+function determineDefaultTechStack(platform) {
+  switch (platform) {
+    case "Web Application":
+      return "React, TypeScript, Tailwind CSS, Vite";
+    case "Mobile App":
+      return "React Native, TypeScript, Expo";
+    case "CLI Tool":
+      return "Node.js, Commander.js, Inquirer.js";
+    case "API Service":
+      return "Node.js, Express, TypeScript, PostgreSQL";
+    case "Library/Package":
+      return "TypeScript, Rollup, Jest";
+    case "Desktop Application":
+      return "Electron, React, TypeScript";
+    default:
+      return "Node.js, JavaScript/TypeScript";
+  }
+}
+
+async function initializeProject(projectStructure, tools) {
+  const { write_to_file, execute_command } = tools;
+  
+  try {
+    console.log("   • Initializing project...");
+    
+    const results = {
+      directoriesCreated: [],
+      filesCreated: [],
+      commandsExecuted: [],
+      errors: []
+    };
+    
+    // Create directories
+    for (const dir of projectStructure.directoryStructure) {
+      try {
+        await execute_command({
+          command: `mkdir -p ${dir}`,
+          requires_approval: false
+        });
+        results.directoriesCreated.push(dir);
+      } catch (e) {
+        results.errors.push(`Failed to create directory: ${dir}`);
+      }
+    }
+    
+    // Create package.json
+    const packageJson = {
+      name: projectStructure.projectName.toLowerCase().replace(/\s+/g, '-'),
+      version: "1.0.0",
+      description: "A new project created with GSD methodology",
+      main: projectStructure.entryPoints[0] || "src/index.js",
+      scripts: {
+        "start": "node src/index.js",
+        "dev": "nodemon src/index.js",
+        "test": "jest",
+        "lint": "eslint src/",
+        "format": "prettier --write src/"
+      },
+      keywords: ["gsd", "project"],
+      author: "",
+      license: "MIT",
+      dependencies: {},
+      devDependencies: {}
+    };
+    
+    try {
+      await write_to_file({
+        path: "package.json",
+        content: JSON.stringify(packageJson, null, 2)
+      });
+      results.filesCreated.push("package.json");
+    } catch (e) {
+      results.errors.push("Failed to create package.json");
+    }
+
+    // Create README.md
+    const readmeContent = `# ${projectStructure.projectName}
+
+## Description
+${projectStructure.projectName} is a ${projectStructure.targetPlatform.toLowerCase()} created using GSD (Get Shit Done) methodology.
+
+## Getting Started
+
+### Prerequisites
+- Node.js 16+
+- npm or yarn
+
+### Installation
+\`\`\`bash
+npm install
+\`\`\`
+
+### Development
+\`\`\`bash
+npm run dev
+\`\`\`
+
+### Testing
+\`\`\`bash
+npm test
+\`\`\`
+
+## Project Structure
+\`\`\`
+${projectStructure.directoryStructure.map(dir => `- ${dir}`).join('\n')}
+\`\`\`
+
+## Technology Stack
+- ${projectStructure.techStack}
+
+## GSD Methodology
+This project follows GSD (Get Shit Done) principles:
+- Pragmatic, task-focused development
+- Minimal ceremony, maximum productivity
+- Code quality with purpose, not perfectionism
+`;
+    
+    try {
+      await write_to_file({
+        path: "README.md",
+        content: readmeContent
+      });
+      results.filesCreated.push("README.md");
+    } catch (e) {
+      results.errors.push("Failed to create README.md");
+    }
+
+    // Create .gitignore
+    const gitignoreContent = `# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build outputs
+dist/
+build/
+.coverage/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+`;
+    
+    try {
+      await write_to_file({
+        path: ".gitignore",
+        content: gitignoreContent
+      });
+      results.filesCreated.push(".gitignore");
+    } catch (e) {
+      results.errors.push("Failed to create .gitignore");
+    }
+    
+    // Initialize git repository
+    try {
+      await execute_command({
+        command: "git init",
+        requires_approval: false
+      });
+      results.commandsExecuted.push("git init");
+    } catch (e) {
+      results.errors.push("Git initialization failed");
+    }
+    
+    return results;
+  } catch (error) {
+    console.log("   ⚠️  Project initialization had issues");
+    return { error: error.message, directoriesCreated: [], filesCreated: [] };
+  }
+}
+
+async function applyCodingStyle(gsdConfig, initializationResults, tools) {
+  console.log("   • Applying GSD coding style...");
+  
+  const styleApplied = {
+    rulesApplied: gsdConfig.styleRules,
+    configurationFiles: [],
+    linterSetup: false,
+    formatterSetup: false
+  };
+  
+  // Create .eslintrc.js if not exists
+  try {
+    const eslintConfig = `module.exports = {
+  extends: ['eslint:recommended'],
+  parserOptions: {
+    ecmaVersion: 2021,
+    sourceType: 'module'
+  },
+  rules: {
+    'indent': ['error', ${gsdConfig.styleRules.indentation === '2 spaces' ? 2 : 4}],
+    'quotes': ['error', '${gsdConfig.styleRules.quoteStyle}'],
+    'semi': ['error', '${gsdConfig.styleRules.semicolons ? 'always' : 'never'}'],
+    'max-len': ['warn', { code: ${gsdConfig.styleRules.lineLength} }]
+  },
+  env: {
+    node: true,
+    es2021: true
+  }
+};`;
+    
+    await write_to_file({
+      path: ".eslintrc.js",
+      content: eslintConfig
+    });
+    styleApplied.configurationFiles.push(".eslintrc.js");
+    styleApplied.linterSetup = true;
+  } catch (e) {
+    // Could not create ESLint config
+  }
+  
+  // Create .prettierrc if not exists
+  try {
+    const prettierConfig = JSON.stringify({
+      semi: gsdConfig.styleRules.semicolons,
+      singleQuote: gsdConfig.styleRules.quoteStyle === 'single',
+      tabWidth: gsdConfig.styleRules.indentation === '2 spaces' ? 2 : 4,
+      printWidth: gsdConfig.styleRules.lineLength,
+      trailingComma: 'es5'
+    }, null, 2);
+    
+    await write_to_file({
+      path: ".prettierrc",
+      content: prettierConfig
+    });
+    styleApplied.configurationFiles.push(".prettierrc");
+    styleApplied.formatterSetup = true;
+  } catch (e) {
+    // Could not create Prettier config
+  }
+  
+  return styleApplied;
+}
+
+async function createProjectDocumentation(projectStructure, initializationResults, tools) {
+  console.log("   • Creating project documentation...");
+  
+  const documentation = {
+    created: true,
+    files: ["README.md"],
+    additionalDocs: [],
+    notes: "Basic project documentation created"
+  };
+  
+  // Create architecture documentation
+  try {
+    const architectureDoc = `# ${projectStructure.projectName} Architecture
+
+## Overview
+This document describes the architecture of ${projectStructure.projectName}, a ${projectStructure.targetPlatform.toLowerCase()} created with GSD methodology.
+
+## Technology Stack
+- **Primary Stack:** ${projectStructure.techStack}
+- **Build Tool:** ${projectStructure.targetPlatform === 'Web Application' ? 'Vite/Webpack' : 'Node.js'}
+- **Testing:** Jest
+- **Linting:** ESLint
+- **Formatting:** Prettier
+
+## Directory Structure
+\`\`\`
+${projectStructure.directoryStructure.map(dir => dir).join('\n')}
+\`\`\`
+
+## Key Components
+1. **Entry Points:** ${projectStructure.entryPoints.join(', ')}
+2. **Source Code:** Located in src/ directory
+3. **Tests:** Located in tests/ directory
+4. **Documentation:** Located in docs/ directory
+
+## Development Workflow
+1. Code in src/ directory following GSD style rules
+2. Run tests: \`npm test\`
+3. Lint code: \`npm run lint\`
+4. Format code: \`npm run format\`
+5. Commit changes with descriptive messages
+
+## GSD Methodology
+This project follows GSD principles:
+- Start with working code, iterate toward perfection
+- Focus on deliverables, not process
+- Write tests that matter
+- Document as needed, not as ceremony
+`;
+    
+    await write_to_file({
+      path: "docs/ARCHITECTURE.md",
+      content: architectureDoc
+    });
+    documentation.additionalDocs.push("docs/ARCHITECTURE.md");
+  } catch (e) {
+    // Could not create architecture doc
+  }
+  
+  return documentation;
+}
+
+async function setupDevelopmentEnvironment(projectStructure, tools) {
+  const { execute_command } = tools;
+  
+  console.log("   • Setting up development environment...");
+  
+  const setup = {
+    npmInstalled: false,
+    dependenciesAdded: false,
+    gitInitialized: false,
+    notes: []
+  };
+  
+  // Install npm dependencies if package.json exists
+  try {
+    const npmResult = await execute_command({
+      command: "npm install",
+      requires_approval: false
+    });
+    setup.npmInstalled = true;
+    setup.notes.push("npm dependencies installed");
+  } catch (e) {
+    setup.notes.push("npm install skipped or failed");
+  }
+  
+  // Add development dependencies
+  try {
+    const devDeps = await execute_command({
+      command: "npm install --save-dev eslint prettier jest",
+      requires_approval: false
+    });
+    setup.dependenciesAdded = true;
+    setup.notes.push("Development dependencies added");
+  } catch (e) {
+    setup.notes.push("Dev dependencies installation skipped");
+  }
+  
+  // Check git status
+  try {
+    const gitStatus = await execute_command({
+      command: "git status",
+      requires_approval: false
+    });
+    setup.gitInitialized = true;
+    setup.notes.push("Git repository initialized");
+  } catch (e) {
+    setup.notes.push("Git not available or not initialized");
+  }
+  
+  return setup;
+}
+
+function createProjectSummary(projectStructure, initializationResults) {
+  return {
+    projectCreated: true,
+    directories: initializationResults.directoriesCreated?.length || 0,
+    files: initializationResults.filesCreated?.length || 0,
+    platform: projectStructure.targetPlatform,
+    techStack: projectStructure.techStack,
+    nextSteps: [
+      "Review the generated project structure",
+      "Install any additional dependencies needed",
+      "Start development with `npm run dev`",
+      "Run /gsd-inventory to catalog and score the project",
+      "State tracked in gsd/activeContext.md"
+    ]
+  };
+}
+
+async function initializeGSDState(projectInfo, projectStructure, tools) {
+  const { write_to_file, execute_command } = tools;
+
+  console.log("   • Initializing gsd/ state layer...");
+  const now = new Date();
+  const humanDate = now.toISOString().slice(0, 10);
+  const stateFiles = [];
+
+  // Create gsd/ directory structure
+  const dirs = ["gsd", "gsd/logs", "gsd/evidence", "gsd/templates", "gsd/backups"];
+  for (const dir of dirs) {
+    try {
+      await execute_command({ command: `mkdir -p ${dir}`, requires_approval: false });
+    } catch (e) { /* ok */ }
+  }
+
+  // gsd/activeContext.md — project bootstrapped, ready for inventory
+  const activeContextContent = `# GSD Active Context - Save Game
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Project Info
+**Project:** ${projectInfo.name}
+**Description:** ${projectInfo.description}
+**Platform:** ${projectInfo.platform}
+**Tech Stack:** ${projectInfo.techStack || projectStructure.techStack}
+**Constraints:** ${projectInfo.additionalRequirements || 'None specified'}
+
+---
+
+## Current GSD Phase
+**Current GSD Phase:** Inventory
+
+---
+
+## Active Task
+**Active Task:** Run /gsd-inventory to catalog the new project
+
+---
+
+## Files Modified
+${projectStructure.configurationFiles.map(f => `- ${f}: created`).join('\n')}
+- docs/ARCHITECTURE.md: created
+- gsd/activeContext.md: initialized
+
+---
+
+## Decisions Made
+- Project created on ${humanDate}
+- Platform: ${projectInfo.platform}
+- Tech stack: ${projectInfo.techStack || projectStructure.techStack}
+- Style rules applied
+
+---
+
+## Blockers
+*(none)*
+
+---
+
+## Exact Resume Point
+New project scaffolded. Run /gsd-inventory to analyze structure, then /gsd-plan-phase for first development cycle.
+
+---
+
+## Checkpoint History
+| Checkpoint | Date | Phase | Notes |
+|-----------|------|-------|-------|
+| #1 | ${humanDate} | Bootstrap | Project created, handoff to Inventory |
+`;
+
+  try {
+    await write_to_file({ path: "gsd/activeContext.md", content: activeContextContent });
+    stateFiles.push("gsd/activeContext.md");
+    console.log("   ✅ Created gsd/activeContext.md");
+  } catch (e) { console.log("   ⚠️  Could not create gsd/activeContext.md"); }
+
+  // gsd/progress.md
+  const progressContent = `# GSD Progress Tracker
+**Project:** ${projectInfo.name}
+**Started:** ${humanDate}
+
+---
+
+## Phase Gates
+
+### Phase 0: Bootstrap
+- [x] Project scaffolded
+- [x] GSD state layer initialized
+- [x] Tech stack chosen: ${projectInfo.techStack || projectStructure.techStack}
+**Gate:** ✅ Complete
+
+### Phase 1: Inventory
+- [ ] /gsd-inventory executed
+- [ ] Project scored and cataloged
+- [ ] Technical debt assessed
+- [ ] README updated with inventory findings
+**Gate:** All items checked before advancing to Plan
+
+### Phase 2: Plan
+- [ ] /gsd-plan-phase executed
+- [ ] Plan approved by user
+- [ ] Tasks broken down with estimates
+- [ ] gsd/activeContext.md updated
+**Gate:** User approval required
+
+### Phase 3: Execute
+- [ ] /gsd-execute-phase executed
+- [ ] @problems: zero errors
+- [ ] Tests passing
+- [ ] gsd/logs/phase-execute-*.md written
+**Gate:** All quality gates pass
+
+### Phase 4: Verify
+- [ ] /gsd-verify-work executed
+- [ ] Senior review run
+- [ ] OWASP checklist checked
+- [ ] Score >= 70/100
+**Gate:** Score threshold + OWASP pass
+
+### Phase 5: Ship
+- [ ] /gsd-ship executed
+- [ ] Post-deploy verification passed
+- [ ] Retrospective opened
+**Gate:** Deployment success
+
+---
+
+## Checkpoint Log
+| # | Date | Phase | Notes |
+|---|------|-------|-------|
+| 1 | ${humanDate} | Bootstrap | Project created |
+`;
+
+  try {
+    await write_to_file({ path: "gsd/progress.md", content: progressContent });
+    stateFiles.push("gsd/progress.md");
+    console.log("   ✅ Created gsd/progress.md");
+  } catch (e) { console.log("   ⚠️  Could not create gsd/progress.md"); }
+
+  // gsd/TODO.md
+  const todoContent = `# GSD TODO
+# Auto-maintained by the GSD Framework.
+
+## Project: ${projectInfo.name}
+**Current Phase:** Inventory
+**Last Updated:** ${now.toISOString()}
+
+---
+
+## Phase Gate: Inventory
+
+### In Progress
+- [ ] Run /gsd-inventory
+
+### Pending
+- [ ] Review inventory report
+- [ ] Identify technical debt
+- [ ] Confirm tech stack recommendations
+
+### Done This Phase
+- [x] Project scaffolded — ${humanDate}
+- [x] GSD state layer initialized
+- [x] package.json, README.md, .gitignore, .eslintrc.js, .prettierrc created
+- [x] docs/ARCHITECTURE.md created
+
+---
+
+## Phase Gates (must pass before advancing to Plan)
+- [ ] /gsd-inventory executed and report reviewed
+- [ ] Tech debt identified
+- [ ] gsd/activeContext.md updated with inventory findings
+- [ ] New task window opened for Plan phase
+`;
+
+  try {
+    await write_to_file({ path: "gsd/TODO.md", content: todoContent });
+    stateFiles.push("gsd/TODO.md");
+    console.log("   ✅ Created gsd/TODO.md");
+  } catch (e) { console.log("   ⚠️  Could not create gsd/TODO.md"); }
+
+  return { stateFiles, initialized: stateFiles.length > 0 };
+}
+
+async function presentNewProjectResults(report, tools) {
+  const { ask_followup_question, write_to_file, new_task } = tools;
+  
+  console.log("");
+  console.log("=".repeat(70));
+  console.log("🎯 GSD NEW PROJECT COMPLETE");
+  console.log("=".repeat(70));
+  console.log("");
+  
+  console.log(`Project: ${report.projectInfo.name}`);
+  console.log(`Platform: ${report.projectInfo.platform}`);
+  console.log(`Tech Stack: ${report.projectInfo.techStack}`);
+  console.log("");
+  
+  console.log("📁 Project Structure Created:");
+  console.log("---------------------------");
+  report.projectStructure.directoryStructure.forEach(dir => {
+    console.log(`  • ${dir}`);
+  });
+  console.log("");
+  
+  console.log("✅ Initialization Results:");
+  console.log("------------------------");
+  console.log(`  • Directories: ${report.initializationResults.directoriesCreated?.length || 0} created`);
+  console.log(`  • Files: ${report.initializationResults.filesCreated?.length || 0} created`);
+  if (report.initializationResults.commandsExecuted?.length > 0) {
+    console.log(`  • Commands: ${report.initializationResults.commandsExecuted.join(', ')}`);
+  }
+  console.log("");
+  
+  console.log("🔧 GSD Configuration Applied:");
+  console.log("---------------------------");
+  console.log(`  • Status: ${report.gsdConfig.status}`);
+  console.log(`  • Style Rules: ${Object.entries(report.codingStyleApplied.rulesApplied || {}).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
+  console.log("");
+  
+  console.log("📝 Documentation:");
+  console.log("---------------");
+  console.log(`  • README.md: ✅ Created`);
+  if (report.documentationCreated.additionalDocs?.length > 0) {
+    report.documentationCreated.additionalDocs.forEach(doc => {
+      console.log(`  • ${doc}: ✅ Created`);
+    });
+  }
+  console.log("");
+  
+  console.log("🚀 Development Setup:");
+  console.log("-------------------");
+  report.developmentSetup.notes?.forEach(note => {
+    console.log(`  • ${note}`);
+  });
+  console.log("");
+  
+  console.log("📋 Next Steps:");
+  console.log("-------------");
+  report.summary.nextSteps.forEach(step => {
+    console.log(`  • ${step}`);
+  });
+  console.log("");
+  
+  console.log("=".repeat(70));
+  console.log("");
+  
+  // Ask for feedback
+  const feedback = await ask_followup_question({
+    question: "Ready to start development on this new project?",
+    options: ["✅ Yes, project looks good - proceed to inventory", "🔧 No, I need to make some adjustments first", "📋 Review project details again"]
+  });
+
+  // === Initialize GSD state layer ===
+  console.log("");
+  console.log("⚙️  Initializing GSD state layer...");
+  const gsdState = await initializeGSDState(report.projectInfo, report.projectStructure, tools);
+  if (gsdState.initialized) {
+    console.log(`   ✅ GSD state layer ready: ${gsdState.stateFiles.join(', ')}`);
+  }
+
+  console.log("");
+  console.log("🎯 New project created successfully!");
+  console.log("");
+  console.log("Key outcomes:");
+  console.log("  1. Project structure initialized with GSD methodology");
+  console.log("  2. Configuration files created with GSD style preferences");
+  console.log("  3. Development environment set up");
+  console.log("  4. Documentation created for project onboarding");
+  console.log("  5. GSD state layer bootstrapped (gsd/activeContext.md, gsd/progress.md, gsd/TODO.md)");
+  console.log("");
+
+  // === Propose new_task for Inventory phase ===
+  const inventoryHandoffPrompt = `# GSD Inventory Phase - Clean Slate Handoff
+
+## New Project Created
+- **Project:** ${report.projectInfo.name}
+- **Platform:** ${report.projectInfo.platform}
+- **Tech Stack:** ${report.projectInfo.techStack}
+- **Description:** ${report.projectInfo.description}
+
+## What Was Scaffolded
+${report.projectStructure.directoryStructure.map(d => `- ${d}`).join('\n')}
+Config files: ${report.projectStructure.configurationFiles.join(', ')}
+
+## Instructions
+1. Read gsd/activeContext.md first (boot sequence)
+2. Run /gsd-inventory to catalog project structure, score quality, identify tech debt
+3. After inventory: run /gsd-plan-phase for first development cycle
+
+## Model Notes
+- If using DeepSeek V3.2: no browser_action; use curl for verification
+- Checkpoint threshold: 15 messages (DeepSeek) / 20 messages (others)
+`;
+
+  try {
+    await new_task({ task: inventoryHandoffPrompt });
+    console.log("   ✅ New task window opened for Inventory phase");
+  } catch (e) {
+    console.log("   ⚠️  Could not open new task window automatically.");
+    console.log("   → Start a new Cline task with: 'Load gsd/activeContext.md, then run /gsd-inventory'");
+  }
+
+  return {
+    success: true,
+    message: "New project created successfully. GSD state initialized. Inventory phase handoff initiated.",
+    data: report,
+    nextSteps: [
+      "Inventory phase open in new task window",
+      "State bootstrapped in gsd/activeContext.md",
+      "Run /gsd-inventory to catalog the project"
+    ]
+  };
+}
