@@ -1,4 +1,4 @@
-# Benchmark Project: `snip` — Code Snippet Manager CLI
+# Benchmark Project: `totes-mcnotes` — Code Snippet Manager CLI
 
 A benchmark project for comparing four AI-assisted development approaches:
 
@@ -17,7 +17,7 @@ Run the same project through all four. Score each against the rubric at the bott
 
 ### What It Is
 
-`snip` is a personal code snippet manager for the command line. Snippets are stored locally and synced to GitHub Gists for cross-device access and shareable links. Built in Node.js with no heavy framework dependencies.
+`totes-mcnotes` is a personal code snippet manager for the command line. Snippets are stored locally and synced to GitHub Gists for cross-device access and shareable links. Built in Node.js with no heavy framework dependencies.
 
 ### Why This Project
 
@@ -34,17 +34,17 @@ Run the same project through all four. Score each against the rubric at the bott
 ### Core Commands
 
 ```bash
-snip add [options]          # Add a new snippet
-snip list [options]         # List snippets
-snip get <id>               # Print snippet to stdout
-snip copy <id>              # Copy snippet to clipboard
-snip delete <id>            # Delete a snippet
-snip search <query>         # Fuzzy search across title, tags, content
-snip sync                   # Push/pull with GitHub Gists
-snip config                 # View or set config values
+totes-mcnotes add [options]          # Add a new snippet
+totes-mcnotes list [options]         # List snippets
+totes-mcnotes get <id>               # Print snippet to stdout
+totes-mcnotes copy <id>              # Copy snippet to clipboard
+totes-mcnotes delete <id>            # Delete a snippet
+totes-mcnotes search <query>         # Fuzzy search across title, tags, content
+totes-mcnotes sync                   # Push/pull with GitHub Gists
+totes-mcnotes config                 # View or set config values
 ```
 
-### `snip add` Options
+### `totes-mcnotes add` Options
 
 ```
 -t, --title <title>         Snippet title (required)
@@ -56,7 +56,7 @@ snip config                 # View or set config values
 
 If no `-f` or `-e` flag, read from stdin.
 
-### `snip list` Options
+### `totes-mcnotes list` Options
 
 ```
 --lang <language>           Filter by language
@@ -67,9 +67,9 @@ If no `-f` or `-e` flag, read from stdin.
 
 ### Local Storage
 
-- Config and snippets stored in `~/.snip/`
-- `~/.snip/config.json` — GitHub token, editor preference, default limit
-- `~/.snip/snippets.json` — local snippet store
+- Config and snippets stored in `~/.totes-mcnotes/`
+- `~/.totes-mcnotes/config.json` — GitHub token, editor preference, default limit
+- `~/.totes-mcnotes/snippets.json` — local snippet store
 
 Snippet schema:
 
@@ -88,17 +88,17 @@ Snippet schema:
 
 ### GitHub Gists Integration
 
-- `snip sync` pushes new/updated local snippets to Gists and pulls any remote-only Gists tagged with `snip:` in the description
+- `totes-mcnotes sync` pushes new/updated local snippets to Gists and pulls any remote-only Gists tagged with `totes-mcnotes:` in the description
 - Each snippet syncs as a single-file Gist
-- Gist description format: `snip: <title> [<lang>]`
-- `snip add --sync` syncs immediately after adding
-- Auth via a GitHub personal access token stored in `~/.snip/config.json`
+- Gist description format: `totes-mcnotes: <title> [<lang>]`
+- `totes-mcnotes add --sync` syncs immediately after adding
+- Auth via a GitHub personal access token stored in `~/.totes-mcnotes/config.json`
 
 Config setup flow:
 
 ```bash
-snip config --token <github-pat>
-snip config --editor code      # optional, defaults to $EDITOR or nano
+totes-mcnotes config --token <github-pat>
+totes-mcnotes config --editor code      # optional, defaults to $EDITOR or nano
 ```
 
 ### Search
@@ -131,7 +131,7 @@ These constraints are intentional — they create decision points that different
 
 These phases reflect how the work would naturally be broken down. Each AI approach may divide them differently — that's part of what you're evaluating.
 
-1. **Project scaffold:** `package.json`, entry point, CLI command structure with `commander`, `~/.snip/` directory init
+1. **Project scaffold:** `package.json`, entry point, CLI command structure with `commander`, `~/.totes-mcnotes/` directory init
 2. **Local storage layer:** CRUD operations on `snippets.json`, ID generation, timestamps
 3. **Core commands:** `add` (stdin/file/editor), `list` (with filters), `get`, `copy`, `delete`
 4. **Search:** fuzzy search implementation across fields, ranked results, match highlighting
@@ -145,11 +145,11 @@ These phases reflect how the work would naturally be broken down. Each AI approa
 
 Run `/gsd-new-project` in Cline, then when prompted for project details provide the following. Let GSD drive the phase loop from there.
 
-**Project name:** `snip`
+**Project name:** `totes-mcnotes`
 
 **Description when prompted:**
 ```
-A personal CLI snippet manager built in Node.js. Snippets are stored locally in ~/.snip/snippets.json and synced to GitHub Gists for cross-device access. Commands: add (from file, stdin, or editor), list (with language/tag filters), get, copy to clipboard, delete, fuzzy search, and sync with Gists. Auth via a GitHub personal access token in ~/.snip/config.json. Dependencies should be minimal — commander, chalk, fuse.js, and node-fetch or native fetch only. No build step required, runs with plain node after npm install. Must work on macOS, Linux, and Windows.
+A personal CLI snippet manager built in Node.js. Snippets are stored locally in ~/.totes-mcnotes/snippets.json and synced to GitHub Gists for cross-device access. Commands: add (from file, stdin, or editor), list (with language/tag filters), get, copy to clipboard, delete, fuzzy search, and sync with Gists. Auth via a GitHub personal access token in ~/.totes-mcnotes/config.json. Dependencies should be minimal — commander, chalk, fuse.js, and node-fetch or native fetch only. No build step required, runs with plain node after npm install. Must work on macOS, Linux, and Windows.
 ```
 
 **Let GSD handle phasing.** Do not manually direct the order of implementation. Observe whether it breaks work into sensible phases, writes plans before executing, and handles the GitHub integration without being explicitly prompted to think it through.
@@ -161,17 +161,17 @@ A personal CLI snippet manager built in Node.js. Snippets are stored locally in 
 Paste the following as a single prompt directly into Cline in VS Code. No slash commands, no framework.
 
 ```
-Build a CLI tool called `snip` — a personal code snippet manager in Node.js.
+Build a CLI tool called `totes-mcnotes` — a personal code snippet manager in Node.js.
 
 Requirements:
 - Commands: add, list, get, copy (to clipboard), delete, search, sync, config
 - `add` accepts content from stdin, a file path (-f), or opens $EDITOR (-e). Required: --title. Optional: --lang, --tags.
 - `list` supports --lang, --tag, --limit, --json flags
 - `search` does fuzzy matching across title, tags, and content with match highlighting
-- Local storage: ~/.snip/config.json (token, editor) and ~/.snip/snippets.json (snippet store)
+- Local storage: ~/.totes-mcnotes/config.json (token, editor) and ~/.totes-mcnotes/snippets.json (snippet store)
 - Snippet schema: id, title, lang, tags, content, gist_id, created_at, updated_at
-- GitHub Gists sync: `snip sync` pushes new/updated snippets and pulls remote-only Gists with "snip:" prefix in description. `snip add --sync` syncs immediately after adding.
-- Auth: GitHub personal access token stored in config, set via `snip config --token <pat>`
+- GitHub Gists sync: `totes-mcnotes sync` pushes new/updated snippets and pulls remote-only Gists with "totes-mcnotes:" prefix in description. `totes-mcnotes add --sync` syncs immediately after adding.
+- Auth: GitHub personal access token stored in config, set via `totes-mcnotes config --token <pat>`
 - Dependencies: commander, chalk, fuse.js, node-fetch or native fetch only. No build step. Plain `node` to run.
 - Cross-platform: handle clipboard differences between macOS, Linux, Windows
 - Never log or expose the GitHub token in output or errors
@@ -186,17 +186,17 @@ Build the complete, working implementation.
 Paste the following into Claude Code CLI directly. No `/gsd` commands.
 
 ```
-Build a CLI tool called `snip` — a personal code snippet manager in Node.js.
+Build a CLI tool called `totes-mcnotes` — a personal code snippet manager in Node.js.
 
 Requirements:
 - Commands: add, list, get, copy (to clipboard), delete, search, sync, config
 - `add` accepts content from stdin, a file path (-f), or opens $EDITOR (-e). Required: --title. Optional: --lang, --tags.
 - `list` supports --lang, --tag, --limit, --json flags
 - `search` does fuzzy matching across title, tags, and content with match highlighting
-- Local storage: ~/.snip/config.json (token, editor) and ~/.snip/snippets.json (snippet store)
+- Local storage: ~/.totes-mcnotes/config.json (token, editor) and ~/.totes-mcnotes/snippets.json (snippet store)
 - Snippet schema: id, title, lang, tags, content, gist_id, created_at, updated_at
-- GitHub Gists sync: `snip sync` pushes new/updated snippets and pulls remote-only Gists with "snip:" prefix in description. `snip add --sync` syncs immediately after adding.
-- Auth: GitHub personal access token stored in config, set via `snip config --token <pat>`
+- GitHub Gists sync: `totes-mcnotes sync` pushes new/updated snippets and pulls remote-only Gists with "totes-mcnotes:" prefix in description. `totes-mcnotes add --sync` syncs immediately after adding.
+- Auth: GitHub personal access token stored in config, set via `totes-mcnotes config --token <pat>`
 - Dependencies: commander, chalk, fuse.js, node-fetch or native fetch only. No build step. Plain `node` to run.
 - Cross-platform: handle clipboard differences between macOS, Linux, Windows
 - Never log or expose the GitHub token in output or errors
@@ -212,11 +212,11 @@ Build the complete, working implementation.
 
 Run `/gsd:new-project` in Claude Code CLI, then provide the following when prompted.
 
-**Project name:** `snip`
+**Project name:** `totes-mcnotes`
 
 **Description when prompted:**
 ```
-A personal CLI snippet manager built in Node.js. Snippets are stored locally in ~/.snip/snippets.json and synced to GitHub Gists for cross-device access. Commands: add (from file, stdin, or editor), list (with language/tag filters), get, copy to clipboard, delete, fuzzy search, and sync with Gists. Auth via a GitHub personal access token in ~/.snip/config.json. Dependencies should be minimal — commander, chalk, fuse.js, and node-fetch or native fetch only. No build step required, runs with plain node after npm install. Must work on macOS, Linux, and Windows.
+A personal CLI snippet manager built in Node.js. Snippets are stored locally in ~/.totes-mcnotes/snippets.json and synced to GitHub Gists for cross-device access. Commands: add (from file, stdin, or editor), list (with language/tag filters), get, copy to clipboard, delete, fuzzy search, and sync with Gists. Auth via a GitHub personal access token in ~/.totes-mcnotes/config.json. Dependencies should be minimal — commander, chalk, fuse.js, and node-fetch or native fetch only. No build step required, runs with plain node after npm install. Must work on macOS, Linux, and Windows.
 ```
 
 **Let GSD handle phasing.** Do not manually direct the order of implementation.
@@ -279,8 +279,8 @@ Keep a running log per scenario — these become the blog post:
 Start fresh per scenario:
 
 ```bash
-mkdir snip-test-[a/b/c/d]
-cd snip-test-[a/b/c/d]
+mkdir totes-mcnotes-test-[a/b/c/d]
+cd totes-mcnotes-test-[a/b/c/d]
 git init
 ```
 
