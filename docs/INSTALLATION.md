@@ -1,5 +1,7 @@
 # Installation
 
+> **Note:** This is the Cline-specific GSD adaptation, not the official GSD framework. See [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) for the original.
+
 ## Requirements
 
 - [Cline](https://github.com/cline/cline) VS Code extension (v2.x or later)

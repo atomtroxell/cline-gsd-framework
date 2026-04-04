@@ -6,6 +6,10 @@ GSD gives Cline a persistent "save game" layer and a suite of structured command
 
 ---
 
+> **Note:** This is not the official GSD framework. It is inspired by and based on the methodology from [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) — go check that out if you want the full, model-agnostic GSD experience. This repo is a **Cline-specific adaptation** built around my personal workflow, using Cline's slash command system, `.clinerules`, and `new_task` handoffs. It diverges significantly from upstream and is not maintained by or affiliated with the original GSD project.
+
+---
+
 ## Why GSD?
 
 Cline is powerful, but raw Cline has two friction points on real projects:
