@@ -14,8 +14,8 @@
 
 GSD works by placing two things into your project (or globally into your home directory):
 
-1. **`.clinerules/gsd-commands/`** — the 16 `.cline` command files that Cline loads as slash commands
-2. **`.clinerules/AGENTIC-KERNEL.md`** — the boot rules file that Cline reads at the start of every task
+1. **`.clinerules/gsd-commands/`:** the 16 `.cline` command files that Cline loads as slash commands
+2. **`.clinerules/AGENTIC-KERNEL.md`:** the boot rules file that Cline reads at the start of every task
 
 The `gsd/` state directory (activeContext.md, progress.md, TODO.md, logs/) is created automatically the first time you run `/gsd-new-project` or `/gsd-inventory`. You don't create it manually.
 

@@ -14,8 +14,8 @@ GSD gives Cline a persistent "save game" layer and a suite of structured command
 
 Cline is powerful, but raw Cline has two friction points on real projects:
 
-1. **Context exhaustion** — after 15–20 messages, conversation history grows stale and response quality degrades.
-2. **No persistent state** — every new task starts blind. Cline has to rediscover the codebase, re-read plans, and re-derive decisions from scratch.
+1. **Context exhaustion:** after 15–20 messages, conversation history grows stale and response quality degrades.
+2. **No persistent state:** every new task starts blind; Cline has to rediscover the codebase, re-read plans, and re-derive decisions from scratch.
 
 GSD solves both. Every command reads from and writes to a `gsd/` state directory in your project. Phase handoffs use Cline's `new_task` tool to open a clean context window with the full project state pre-loaded. The result is a Cline that *remembers* what it's doing, even across days of work.
 
@@ -52,10 +52,10 @@ Each phase command reads the current state, does its work, writes updated state,
 ### Quality Gates
 
 Before any phase transition, GSD enforces:
-- **@problems gate** — `npx tsc --noEmit` must report zero errors
-- **Test gate** — `npm test` must pass
-- **Build gate** — `npm run build` must succeed
-- **OWASP checklist** — Security patterns checked via `search_files` before ship
+- **@problems gate:** `npx tsc --noEmit` must report zero errors
+- **Test gate:** `npm test` must pass
+- **Build gate:** `npm run build` must succeed
+- **OWASP checklist:** security patterns checked via `search_files` before ship
 
 ---
 
@@ -139,11 +139,11 @@ This copies the GSD commands to `~/.clinerules/gsd-commands/` and `AGENTIC-KERNE
 
 `.clinerules/AGENTIC-KERNEL.md` is read by Cline at the start of every task. It defines:
 
-- **Boot sequence** — read `gsd/activeContext.md` before doing anything
-- **Mode enforcement** — no code writing without an approved GSD plan
-- **Context checkpoint protocol** — save state and open a clean window at message 15 (lower threshold for DeepSeek; 20 for Claude/GPT-4)
-- **@problems gate** — zero VS Code errors required before marking anything complete
-- **Symbol intelligence** — use `list_code_definition_names` to map the codebase autonomously (never ask the user where files are)
+- **Boot sequence:** read `gsd/activeContext.md` before doing anything
+- **Mode enforcement:** no code writing without an approved GSD plan
+- **Context checkpoint protocol:** save state and open a clean window at message 15 (lower threshold for DeepSeek; 20 for Claude/GPT-4)
+- **@problems gate:** zero VS Code errors required before marking anything complete
+- **Symbol intelligence:** use `list_code_definition_names` to map the codebase autonomously; never ask the user where files are
 
 ---
 
